@@ -100,14 +100,37 @@
   footer.site .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
   @media(forced-colors:active){.card,.panel,.honest,.access{border:1px solid CanvasText}.cta{border:1px solid ButtonText}}
+
+  /* Malimbe design-system theme (malimbe-light / malimbe-dark), 2026-12-07. Overrides the values above;
+     source of truth: design-system/tokens.json. Blue radial glow removed. */
+  :root{--bg:#f8f9fa;--surface:#ffffff;--surface2:#e8eef3;--ink:#111318;--muted:#4f5663;--line:#d5d9df;--accent:#0c3c60;--accent-ink:#ffffff;--accent-strong:#c41e1c;--pass:#1e6b3a;--warn:#0c3c60;--shadow:0 8px 24px rgba(10,11,13,0.14);--header-bg:rgba(248,249,250,.92);--code-color:#111318;--code-bg:#eef1f4; --scrim:#ffffffe6;--knot-label:#f8f9fa;}
+  :root[data-theme="dark"]{--bg:#0a0b0d;--surface:#15181e;--surface2:#16222e;--ink:#f2f3f5;--muted:#a9b1bd;--line:#2a2f3a;--accent:#8cbcdb;--accent-ink:#0a0b0d;--accent-strong:#ff8a84;--pass:#7fd6a0;--warn:#8cbcdb;--shadow:0 8px 24px rgba(0,0,0,0.45);--header-bg:rgba(10,11,13,.92);--code-color:#f2f3f5;--code-bg:#0a0b0d; --scrim:#0a0b0dd9;--knot-label:#0a0b0d;}
+  body{background:var(--bg)}
+  :focus-visible{outline-offset:2px;box-shadow:0 0 0 2px var(--bg)}
+  /* Feather call to action (design-system FeatherButton) */
+  .hero{position:relative;overflow:hidden}
+  .hero .wrap{position:relative;background:var(--scrim);border-radius:16px;padding:32px 24px;max-width:760px}
+  .cta.feather{position:relative;display:inline-grid;place-items:center;width:240px;max-width:100%;aspect-ratio:488/230;padding:0;background:transparent;box-shadow:none;border-radius:999px;vertical-align:middle;color:var(--knot-label);text-shadow:0 0 4px var(--ink),0 0 2px var(--ink)}
+  .cta.feather img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+  .cta.feather span{position:relative;max-width:66%;line-height:1.25;text-align:center}
+  .cta.feather:hover{filter:none}
+  .knot-dark{display:none}
+  :root[data-theme="dark"] .knot-light{display:none}
+  :root[data-theme="dark"] .knot-dark{display:block}
+  @media (prefers-reduced-motion:no-preference){.cta.feather{transition:transform 200ms cubic-bezier(0.22,1,0.36,1)}.cta.feather:hover{transform:translateY(-2px)}}
+  @media (forced-colors:active){.cta.feather img{display:none}.cta.feather{border:2px solid ButtonText;aspect-ratio:auto;width:auto;padding:12px 24px;text-shadow:none}}
+  
 </style>
+
+<link rel="stylesheet" href="assets/malimbe-diorama.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to main content</a>
 
+<div class="dio-case">
 <header class="site">
   <div class="wrap">
-    <div class="brand"><img src="assets/malimbe-favicon-32.png" alt="" width="28" height="28">Malimbe <span>by Beyond A11y</span></div>
+    <div class="brand"><img class="mark-light" src="assets/malimbe-mark-ink.png" alt="" width="28" height="28"><img class="mark-dark" src="assets/malimbe-mark-paper.png" alt="" width="28" height="28">Malimbe <span>by Beyond A11y</span></div>
     <nav class="top" aria-label="Primary">
       <a href="#what">What it does</a>
       <a href="#fit">How it fits</a>
@@ -124,7 +147,7 @@
       <p class="eyebrow">Accessibility, right on time</p>
       <h1 id="h1">Ship accessible UI at the speed of AI coding.</h1>
       <p class="lede">Malimbe plugs into your agentic coding tool to help it <strong>build</strong> accessible components, <strong>review</strong> your work before it's hosted, and <strong>govern</strong> a design system — measured against WCAG 2.2 Level A and AA.</p>
-      <a class="cta" href="#fit">Start the 30-day evaluation</a>
+      <a class="cta feather" href="#fit"><img class="knot-light" src="assets/malimbe-feather-knot-light.webp" alt=""><img class="knot-dark" src="assets/malimbe-feather-knot-dark.webp" alt=""><span>Start the 30-day evaluation</span></a>
       <a class="cta secondary" href="#what">See what it does</a>
     </div>
   </section>
@@ -231,6 +254,7 @@
     <div>Malimbe assists and gates. It does not guarantee legal compliance.</div>
   </div>
 </footer>
+</div>
 <script>
 (function () {
   const root = document.documentElement;
