@@ -45,13 +45,68 @@
   .sr-only:focus{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;white-space:normal;display:inline-block;padding:8px 14px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px}
   .foot{font-size:12.5px;color:var(--muted);max-width:70ch}
   @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+  /* Malimbe design-system theme (malimbe-light / malimbe-dark), 2026-12-07. Overrides the values above;
+     source of truth: design-system/tokens.json. Blue radial glow removed. */
+  :root{--bg:#f8f9fa;--surface:#ffffff;--ink:#111318;--muted:#4f5663;--line:#6b7280;--accent:#0c3c60;--accent-strong:#0c3c60;--accent-ink:#ffffff;--accentbg:#e8eef3;--pass:#1e6b3a;--focus:#0c3c60;--shadow:0 8px 24px rgba(10,11,13,0.14);--code-color:#111318;--code-bg:#eef1f4;}
+  :root[data-theme="dark"]{--bg:#0a0b0d;--surface:#15181e;--ink:#f2f3f5;--muted:#a9b1bd;--line:#7a8494;--accent:#8cbcdb;--accent-strong:#8cbcdb;--accent-ink:#0a0b0d;--accentbg:#16222e;--pass:#7fd6a0;--focus:#8cbcdb;--shadow:0 8px 24px rgba(0,0,0,0.45);--code-color:#f2f3f5;--code-bg:#0a0b0d;}
+  body{background:var(--bg)}
+  :focus-visible{outline-offset:2px;box-shadow:0 0 0 2px var(--bg)}
+
+
+/* Feather-knot primary actions (design-system FeatherButton), 2026-12-07.
+   The knot carries the title; the description sits under it, or on the feathers when the row is wide.
+   Knots shrink with their row (3 across, like the standard buttons). Selected/pressed = soft drop shadow. */
+:root{--knot-label:#f8f9fa;--knot-cap:#3a404b;--knot-shadow:rgba(7,33,54,.55);--knot-shadow-far:rgba(7,33,54,.30);--press-shadow:0 3px 6px rgba(7,33,54,.35),0 10px 18px rgba(7,33,54,.25)}:root[data-theme="dark"]{--knot-label:#0a0b0d;--knot-cap:var(--muted);--knot-shadow:rgba(140,188,219,.55);--knot-shadow-far:rgba(140,188,219,.30);--press-shadow:0 3px 6px rgba(140,188,219,.40),0 10px 18px rgba(140,188,219,.25)}
+.knot-dark{display:none}:root[data-theme="dark"] .knot-light{display:none}:root[data-theme="dark"] .knot-dark{display:block}
+.knot,.big button.knot,.big a.knot,.segmented .seg-label.knot,button.knot{position:relative;container:knot/inline-size;display:grid;grid-template-areas:"face" "cap";grid-template-columns:100%;justify-items:center;align-content:start;row-gap:4px;width:100%;min-width:0;min-height:0;padding:0;border:0;border-radius:14px;background:transparent;box-shadow:none;color:var(--ink);text-decoration:none;font:inherit;cursor:pointer}
+.knot img{grid-area:face;display:block;width:100%;height:auto;aspect-ratio:488/230;object-fit:contain;pointer-events:none;transition:filter 160ms ease}
+:root[data-theme="dark"] .knot img.knot-light,.knot img.knot-dark{display:none}:root[data-theme="dark"] .knot img.knot-dark{display:block}
+.knot .knot-label{display:contents}
+.knot strong{grid-area:face;align-self:center;z-index:1;max-width:72%;text-align:center;line-height:1.15;font-size:clamp(11px,11cqi,15px);font-weight:700;color:var(--knot-label);text-shadow:0 0 4px var(--ink),0 0 2px var(--ink)}
+.knot small,.big .knot small,.segmented .knot small{grid-area:cap;max-width:96%;text-align:center;line-height:1.3;font-size:12px;color:var(--knot-cap)}
+@container knot (min-width:250px){
+  .knot .knot-label{grid-area:face;align-self:center;z-index:1;display:flex;flex-direction:column;align-items:center;gap:2px;max-width:70%;text-align:center;color:var(--knot-label);text-shadow:0 0 4px var(--ink),0 0 2px var(--ink)}
+  .knot strong{max-width:none;font-size:14.5px;margin-top:7px}
+  .knot small,.big .knot small,.segmented .knot small{color:inherit;font-weight:600}
+}
+.knot[aria-pressed="true"] img,input:checked + .knot img,.knot:active img{filter:drop-shadow(0 6px 5px var(--knot-shadow)) drop-shadow(0 14px 14px var(--knot-shadow-far))}
+.knot:hover{filter:none}
+@media (prefers-reduced-motion:no-preference){.knot{transition:transform 200ms cubic-bezier(0.22,1,0.36,1)}.knot:hover{transform:translateY(-2px)}}
+@media (forced-colors:active){.knot img{display:none!important}.knot,.big button.knot,.big a.knot,.segmented .seg-label.knot,button.knot{border:2px solid ButtonText;padding:10px 14px}.knot strong,.knot .knot-label{text-shadow:none}.knot[aria-pressed="true"],input:checked + .knot{border-width:4px}}
+
+/* Sub-function buttons keep their style; pressed state adds a soft drop shadow. */
+button.act:active{box-shadow:var(--press-shadow)}
+
+/* Hand-drawn line over the knot title (above it, so it never crowds the description): selected and keyboard focus. Spans the title's own width (the title is
+   capped at 72% of the knot), so it never runs past the button. Label colour on an ink halo, like the text. */
+.knot strong{position:relative}
+.knot strong::before,.knot strong::after{content:"";position:absolute;left:0;right:0;top:-9px;height:8px;display:none;pointer-events:none;
+  -webkit-mask:url(assets/hand-drawn-line.svg) center/100% 100% no-repeat;mask:url(assets/hand-drawn-line.svg) center/100% 100% no-repeat;background:var(--knot-label)}
+.knot strong::before{-webkit-mask-image:url(assets/hand-drawn-line-halo.svg);mask-image:url(assets/hand-drawn-line-halo.svg);background:var(--ink);left:-2px;right:-2px}
+.knot[aria-pressed="true"] strong::before,.knot[aria-pressed="true"] strong::after,
+input:checked + .knot strong::before,input:checked + .knot strong::after,
+.knot:focus-visible strong::before,.knot:focus-visible strong::after,
+input:focus-visible + .knot strong::before,input:focus-visible + .knot strong::after{display:block}
+@media (forced-colors:active){.knot strong::before{display:none!important}.knot strong::after{background:CanvasText}}
+/* Very narrow knots (a 3-across row at 320-400 px, or user text spacing) cannot hold the title on the feathers without it running off them.
+   There the title moves under the knot, in page text colour, like the caption (WCAG 1.4.10 and 1.4.12). */
+@container knot (max-width:110px){
+  .knot strong{grid-area:auto;grid-row:2;grid-column:1;max-width:100%;margin-top:2px;color:var(--ink);text-shadow:none}
+  .knot small,.big .knot small,.segmented .knot small{grid-area:auto;grid-row:3;grid-column:1}
+  .knot strong::before{display:none!important}
+  .knot strong::after{background:var(--ink)}
+}
+@media (forced-colors:active){.knot strong::after{background:CanvasText}}
 </style>
+
+<link rel="stylesheet" href="assets/malimbe-diorama.css">
 </head>
 <body>
 <a href="#main-content" class="sr-only">Skip to main content</a>
 <div class="wrap">
   <header class="masthead">
-    <p class="eyebrow"><img src="assets/malimbe-favicon-32.png" alt="" width="16" height="16" style="vertical-align:-2px;margin-right:6px">Malimbe · Guided</p>
+    <p class="eyebrow"><img class="mark-light" src="assets/malimbe-mark-ink.png" alt="" width="16" height="16" style="vertical-align:-2px;margin-right:6px"><img class="mark-dark" src="assets/malimbe-mark-paper.png" alt="" width="16" height="16" style="vertical-align:-2px;margin-right:6px">Malimbe · Guided</p>
     <h1>Describe what you need. Get the prompt.</h1>
     <p>Write it the way you'd say it to a teammate — no accessibility jargon required. This works out the right pattern and writes a complete prompt for your coding agent, including the keyboard and focus rules that are easy to forget. Need the full control set? <a href="./index.html">Open the expert view</a>.</p>
     <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false"><span aria-hidden="true">🌙</span> Dark mode</button>
@@ -61,9 +116,9 @@
   <div class="panel">
     <span class="lab" id="q1">What do you want to do?</span>
     <div class="big" role="group" aria-labelledby="q1">
-      <button type="button" class="m-btn" data-m="build" aria-pressed="true"><strong>Build something</strong><small>Create a new component or design system</small></button>
-      <button type="button" class="m-btn" data-m="check" aria-pressed="false"><strong>Check my work</strong><small>Audit a repo, preview URL, or live site</small></button>
-      <a href="./component-tester.html?from=guided"><strong>Review this component</strong><small>Paste code and see exactly what renders, issue by issue</small></a>
+      <button type="button" class="m-btn knot" data-m="build" aria-pressed="true"><img class="knot-light" src="assets/malimbe-feather-knot-light.webp" alt=""><img class="knot-dark" src="assets/malimbe-feather-knot-dark.webp" alt=""><span class="knot-label"><strong>Build something</strong><small>Create a new component or design system</small></span></button>
+      <button type="button" class="m-btn knot" data-m="check" aria-pressed="false"><img class="knot-light" src="assets/malimbe-feather-knot-light.webp" alt=""><img class="knot-dark" src="assets/malimbe-feather-knot-dark.webp" alt=""><span class="knot-label"><strong>Check my work</strong><small>Audit a repo, preview URL, or live site</small></span></button>
+      <a class="knot" href="./component-tester.html?from=guided"><img class="knot-light" src="assets/malimbe-feather-knot-light.webp" alt=""><img class="knot-dark" src="assets/malimbe-feather-knot-dark.webp" alt=""><span class="knot-label"><strong>Review this component</strong><small>Paste code and see exactly what renders, issue by issue</small></span></a>
     </div>
   </div>
 
@@ -123,7 +178,7 @@
   </div>
 
   <div class="panel">
-    <pre class="out" id="out" tabindex="0" aria-label="Your generated prompt"></pre>
+    <pre class="out" id="out" tabindex="0" role="region" aria-label="Your generated prompt"></pre>
     <div class="row" style="margin-top:12px">
       <span class="status" id="st" role="status" aria-live="polite"></span>
       <button type="button" class="act" id="copy">Copy my prompt</button>

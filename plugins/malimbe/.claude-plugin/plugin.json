@@ -1,6 +1,6 @@
 {
   "name": "malimbe",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Accessibility for coding agents: WCAG 2.2 A/AA audits, accessible component guidance, release gates.",
   "author": {
     "name": "Beyond-A11y, LLC",

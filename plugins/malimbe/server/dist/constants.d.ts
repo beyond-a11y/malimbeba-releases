@@ -1,5 +1,5 @@
 export declare const SERVER_NAME = "malimbeba";
-export declare const SERVER_VERSION = "0.6.0";
+export declare const SERVER_VERSION = "0.6.1";
 export declare const POLICY_VERSION = "2026-08-13";
 export declare const EVIDENCE_SCHEMA_VERSION = 1;
 /** Truncate large text payloads returned to the agent to keep context lean. */

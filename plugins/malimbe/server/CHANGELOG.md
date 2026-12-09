@@ -4,6 +4,22 @@ All notable changes to Malimbe by Beyond-A11y (`malimbeba`) are documented here.
 This project is distributed as early-access software; the API may evolve
 ahead of a 1.0 release.
 
+## [0.6.1] -- 2026-12-08 (new interface look; accessibility fixes)
+
+- The guided view, expert view and component tester have a new look: a shared stylesheet
+  (`ui/assets/malimbe-diorama.css`) with bundled fonts, feather-shaped main buttons and mode choices,
+  a hand-drawn line over the selected choice, the bird mark beside each page name, and one focus ring
+  on every page. Hover and keyboard focus raise a soft shadow on buttons. Layout, controls and flow
+  are unchanged.
+- Fix: in light theme, the small caption under a selected mode button fell below 4.5:1 contrast
+  where it crossed the button's shadow. It is darker now.
+- Fix: the skip link's focus ring was nearly invisible against the dark page surround in light theme.
+- Fix: the focusable prompt panels had a name but no role; they are now named regions.
+- Fix: on the expert view at 320 to 400 px wide, mode-button titles ran off their buttons, and the
+  form reached past the page frame below 900 px.
+- Fix: the component tester's samples pointed at a missing image; they now use the Malimbe mark.
+- The Accessibility Conformance Report was revised for this build (December 8, 2026).
+
 ## [0.6.0] -- 2026-11-18 (directory installs; Skills served by the server)
 
 - Directory packaging: `scripts/build-directory-packages.mjs` builds the npm-ready tarball, a

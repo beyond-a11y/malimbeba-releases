@@ -1,0 +1,147 @@
+/* Malimbe Field Guide Diorama, 2026-12-07.
+   The structure of Phoebe's Field Guide Diorama (dark frame, framed case with an inset rule, valance, wallpaper,
+   specimen cards and tags, spaced capitals for labels, serif body) carried in Malimbe / Beyond A11y colours:
+   Diorama umber -> navy-900 / feather-950, walnut -> navy-700 / navy-500, gold inset rule -> scarlet (decorative only),
+   mustard wallpaper -> navy-50 weave, orange and amber valance -> navy-700, navy-500, scarlet-700.
+   Loaded after each page's own styles. Components, markup and flow are unchanged. Fonts are bundled (OFL), no requests
+   leave the page. */
+
+@font-face{font-family:"Malimbe Grotesk";font-weight:400;font-display:swap;src:url(fonts/MalimbeGrotesk-Regular.woff2) format("woff2")}
+@font-face{font-family:"Malimbe Grotesk";font-weight:500;font-display:swap;src:url(fonts/MalimbeGrotesk-Medium.woff2) format("woff2")}
+@font-face{font-family:"Malimbe Grotesk";font-weight:700;font-display:swap;src:url(fonts/MalimbeGrotesk-Bold.woff2) format("woff2")}
+@font-face{font-family:"Source Serif 4";font-weight:400;font-display:swap;src:url(fonts/source-serif-4-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Serif 4";font-weight:400;font-style:italic;font-display:swap;src:url(fonts/source-serif-4-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:"Source Serif 4";font-weight:600 700;font-display:swap;src:url(fonts/source-serif-4-latin-600-normal.woff2) format("woff2")}
+
+:root{
+  --dio-head:"Malimbe Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --dio-body:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --dio-frame:#072136;            /* navy-900: the dark surround (Diorama umber) */
+  --dio-strip:#0c3c60;            /* navy-700: top strip (walnut) */
+  --dio-rule:#0c3c60;             /* navy-700: case and card borders (walnut) */
+  --dio-inset:#c41e1c;            /* scarlet-700: inset rule (Diorama gold). Decorative only. */
+  --dio-v1:#0c3c60;--dio-v2:#3179af;--dio-v3:#c41e1c;   /* valance stripes */
+  --dio-wall:#dfeaf3;             /* navy-50 over paper (Diorama mustard wallpaper) */
+  --dio-weave:rgba(12,60,96,.07);
+  --dio-card:#ffffff;             /* specimen card */
+  --dio-card-alt:#f2f6f9;         /* second-level card (Diorama salmon) */
+  --dio-tag:#0c3c60;--dio-tag-ink:#f8f9fa;               /* specimen tag */
+  --dio-raised:0 2px 0 rgba(7,33,54,.30),0 6px 14px rgba(7,33,54,.16);
+}
+:root[data-theme="dark"]{
+  --dio-frame:#0a0b0d;            /* feather-950 */
+  --dio-strip:#072136;
+  --dio-rule:#3179af;             /* navy-500 */
+  --dio-inset:#e02826;            /* scarlet-500, decorative only */
+  --dio-wall:#16222e;             /* feather-800 */
+  --dio-weave:rgba(140,188,219,.07);
+  --dio-card:#15181e;             /* feather-900 */
+  --dio-card-alt:#111318;
+  --dio-tag:#8cbcdb;--dio-tag-ink:#0a0b0d;
+  --dio-raised:0 2px 0 rgba(0,0,0,.55),0 6px 14px rgba(0,0,0,.40);
+}
+
+/* The surround, top strip and valance */
+body{margin:0;padding:0 16px 48px;background:var(--dio-frame);font-family:var(--dio-body)}
+body::before{content:"";display:block;height:34px;margin:0 -16px 24px;border-top:14px solid var(--dio-strip);border-bottom:3px solid var(--dio-rule);
+  background:repeating-linear-gradient(90deg,var(--dio-v1) 0 14px,var(--dio-v2) 14px 22px,var(--dio-v3) 22px 26px)}
+
+/* The case: tool pages use body > .wrap; the landing page wraps header, main and footer in .dio-case */
+body > .wrap,.dio-case{position:relative;margin-left:auto;margin-right:auto;box-sizing:border-box;
+  background:repeating-linear-gradient(45deg,var(--dio-weave) 0 1px,transparent 1px 9px),repeating-linear-gradient(-45deg,var(--dio-weave) 0 1px,transparent 1px 9px),var(--dio-wall);
+  border:2px solid var(--dio-rule);outline:1px solid var(--dio-inset);outline-offset:-10px}
+body > .wrap{padding:36px clamp(20px,4vw,44px) 56px}
+.dio-case{max-width:1120px}
+body > .wrap::after,.dio-case::after{content:"";position:absolute;left:-2px;right:-2px;top:100%;height:16px;border:2px solid var(--dio-rule);border-top:0;
+  background:repeating-linear-gradient(90deg,var(--dio-v2) 0 10px,var(--dio-wall) 10px 18px,var(--dio-v3) 18px 22px,var(--dio-wall) 22px 30px)}
+
+/* Type: spaced capitals for labels, Malimbe Grotesk for headings and controls, serif for reading */
+h1,h2,h3,legend,label,button,select,input,.lab,.f,.btn,.cta,.theme-toggle,.eyebrow,.kicker,.tier,.badge,.tag,.chip{font-family:var(--dio-head)}
+h1,h2,h3{font-weight:500;letter-spacing:.02em}
+h1{font-weight:500}
+.eyebrow,.kicker,legend{font-family:var(--dio-head);letter-spacing:.24em;text-transform:uppercase}
+code,pre,kbd,samp,.chip,textarea.code,.tag{font-family:var(--mono,ui-monospace,monospace)}
+
+/* Masthead and footer rules, as on the Diorama plate */
+.masthead{border-bottom:1px solid var(--dio-inset)}
+.foot,footer.site{border-top:1px solid var(--dio-inset);padding-top:14px}
+header.site{background:transparent;backdrop-filter:none;border-bottom:1px solid var(--dio-inset)}
+
+/* Specimen cards */
+.panel,.card,.honest,.access,.trust{border-radius:0}
+body > .wrap .panel{background:var(--dio-card);border:2px solid var(--dio-rule);box-shadow:var(--dio-raised)}
+.dio-case .card{background:var(--dio-card-alt);border:1px solid var(--dio-rule);outline:1px solid var(--dio-inset);outline-offset:-6px}
+.dio-case .panel,.dio-case .honest,.dio-case .access{background:var(--dio-card);border:2px solid var(--dio-rule);box-shadow:var(--dio-raised)}
+.dio-case .trust{background:var(--dio-card);border-top:1px solid var(--dio-rule);border-bottom:1px solid var(--dio-rule)}
+.hero .wrap{border-radius:0;border:2px solid var(--dio-rule);box-shadow:var(--dio-raised)}
+
+/* Plain controls (not the feather knots): square, spaced capitals. Shadow stays on press only, as chosen. */
+button:not(.knot),.btn:not(.knot),.cta:not(.feather),.theme-toggle,button.act{border-radius:0;border-width:2px;text-transform:uppercase;letter-spacing:.08em;font-weight:500}
+textarea,select,input[type=text],input[type=url]{border-radius:0}
+
+/* Specimen tags */
+.chip,.tier,.tag,.badge{border-radius:0;position:relative;padding-left:16px}
+.chip::before,.tier::before,.tag::before,.badge::before{content:"";position:absolute;left:5px;top:50%;width:5px;height:5px;margin-top:-3.5px;border-radius:50%;border:1px solid currentColor}
+.badge{background:var(--dio-tag);color:var(--dio-tag-ink);border-color:var(--dio-tag);text-transform:uppercase;letter-spacing:.2em}
+.tier::before{display:none}.tier{padding-left:10px}
+
+@media (max-width:640px){
+  body{padding:0 8px 40px}
+  body::before{margin:0 -8px 16px}
+  body > .wrap{padding:28px 18px 44px}
+}
+@media (forced-colors:active){
+  body::before,body > .wrap::after,.dio-case::after,.chip::before,.tag::before,.badge::before{display:none}
+  body > .wrap,.dio-case{outline:none}
+}
+
+/* Feather-knot labels keep the label face, not the reading serif */
+.knot,.knot strong,.knot small,.cta.feather span{font-family:var(--dio-head)}
+@media (max-width:400px){
+  header.site .wrap{flex-wrap:wrap;row-gap:8px}
+  .theme-toggle{letter-spacing:.04em;padding:6px 10px}
+}
+
+/* Landing hero: no nest picture; the case's weave is the backdrop, like the other pages. The hero copy sits on a
+   specimen card. */
+.hero .wrap{background:var(--dio-card)}
+
+/* Malimbe mark as a stamp: transparent ink on light, transparent paper-white on dark */
+.mark-dark{display:none}
+:root[data-theme="dark"] .mark-light{display:none}
+:root[data-theme="dark"] .mark-dark{display:inline}
+
+/* Landing: header scrolls with the page (no sticky header). Its CTAs get the same pressed shadow as the tool pages. */
+.dio-case header.site{position:static;backdrop-filter:none}
+.cta.feather:active img{filter:drop-shadow(0 6px 5px rgba(7,33,54,.55)) drop-shadow(0 14px 14px rgba(7,33,54,.30))}
+:root[data-theme="dark"] .cta.feather:active img{filter:drop-shadow(0 6px 5px rgba(140,188,219,.55)) drop-shadow(0 14px 14px rgba(140,188,219,.30))}
+.cta:not(.feather):active{box-shadow:0 3px 6px rgba(7,33,54,.35),0 10px 18px rgba(7,33,54,.25)}
+:root[data-theme="dark"] .cta:not(.feather):active{box-shadow:0 3px 6px rgba(140,188,219,.40),0 10px 18px rgba(140,188,219,.25)}
+@media (forced-colors:active){.cta:not(.feather):active{box-shadow:none}}
+
+/* "by Beyond A11y" never stacks: the brand is one line tall, and the span drops to a clipped second line
+   whenever it can't sit beside "Malimbe", so it is either whole on the line or not shown. */
+.brand{flex:0 1 auto;min-width:0;flex-wrap:wrap;align-content:flex-start;height:max(28px,1.6em);line-height:28px;row-gap:3em;overflow:hidden;white-space:nowrap}
+.brand span{white-space:nowrap}
+
+/* Hover and keyboard focus raise the same soft drop shadow as pressed/selected. Focus uses :focus-visible, so a
+   keyboard user always gets the ring plus the shadow, and a mouse click does not leave a ring behind. One focus
+   ring for every interactive element on every page. */
+:root{--dio-focus:#0c3c60;--knot-shadow:rgba(7,33,54,.55);--knot-shadow-far:rgba(7,33,54,.30);
+  --press-shadow:0 3px 6px rgba(7,33,54,.35),0 10px 18px rgba(7,33,54,.25)}
+:root[data-theme="dark"]{--dio-focus:#8cbcdb;--knot-shadow:rgba(140,188,219,.55);--knot-shadow-far:rgba(140,188,219,.30);
+  --press-shadow:0 3px 6px rgba(140,188,219,.40),0 10px 18px rgba(140,188,219,.25)}
+:root :focus-visible{outline:3px solid var(--dio-focus);outline-offset:3px}
+/* The skip link appears on the dark surround in both themes, so its ring uses the pale focus colour (8:1 on navy-900). */
+:root a.sr-only:focus-visible{outline-color:#8cbcdb}
+/* feather knots and the landing feather CTA */
+.knot:focus-visible img,input:focus-visible + .knot img,.cta.feather:focus-visible img{filter:drop-shadow(0 6px 5px var(--knot-shadow)) drop-shadow(0 14px 14px var(--knot-shadow-far))}
+/* plain buttons and CTAs (sub-functions, theme toggle, secondary CTA) */
+:root button:not(.knot):focus-visible,:root .btn:not(.knot):focus-visible,:root .cta:not(.feather):focus-visible{box-shadow:var(--press-shadow)}
+@media (hover:hover){
+  .knot:hover img,.cta.feather:hover img{filter:drop-shadow(0 6px 5px var(--knot-shadow)) drop-shadow(0 14px 14px var(--knot-shadow-far))}
+  :root button:not(.knot):not(:disabled):hover,:root .btn:not(.knot):hover,:root .cta:not(.feather):hover{box-shadow:var(--press-shadow)}
+}
+@media (forced-colors:active){:root :focus-visible{outline-color:Highlight}
+  :root button:not(.knot):focus-visible,:root .btn:not(.knot):focus-visible,:root .cta:not(.feather):focus-visible,
+  :root button:not(.knot):hover,:root .btn:not(.knot):hover,:root .cta:not(.feather):hover{box-shadow:none}}

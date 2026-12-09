@@ -26,9 +26,9 @@ The 30-day beta starts on first launch, not on download. The source repository
 remains private; the release repository contains only the installable package
 and release notes.
 
-Download the latest `malimbeba-0.6.0.tgz`, then install and check your beta status:
+Download the latest `malimbeba-0.6.1.tgz`, then install and check your beta status:
 ```bash
-npm install -g ./malimbeba-0.6.0.tgz
+npm install -g ./malimbeba-0.6.1.tgz
 malimbeba-license status
 ```
 
@@ -167,7 +167,7 @@ These are stated plainly because a tool that overclaims is worse than no tool.
 
 ## Status
 
-**Early access — v0.6.0 (beta).** The engine, gates, Skills, UIs, and reference
+**Early access — v0.6.1 (beta).** The engine, gates, Skills, UIs, and reference
 component are built and tested; the API may still evolve ahead of a 1.0 release.
 
 ## License
