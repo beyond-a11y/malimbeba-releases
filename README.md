@@ -23,6 +23,8 @@ Every tool is free for 30 days from first launch, with no account and no card. A
 
 Plans: https://www.beyond-a11y.com/product-page/malimbe-by-beyond-a11y
 
+Plan table, seat buying and directory notes: [LISTING.md](LISTING.md) and [DIRECTORIES.md](DIRECTORIES.md).
+
 ## Tools
 
 - `a11y_audit_html`: Audit HTML for accessibility
