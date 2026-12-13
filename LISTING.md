@@ -65,7 +65,7 @@ For more than 25 seats, a different seat count, or volume pricing: info@beyond-a
 
 ## Phoebe (PDF accessibility, Windows)
 
-Phoebe is Beyond A11y's PDF accessibility checker and remediation tool for Windows. It checks a PDF against the PDF/UA rules that can be tested by machine, adds and repairs tags, and saves the result as a new copy; the original file is never changed. Phoebe uses the same activation flow as Malimbe: start a 30-day evaluation or buy a licence through beyond-a11y.com, and the activation code arrives by email.
+Phoebe is Beyond A11y's PDF accessibility checker and remediation tool for Windows. It checks a PDF against the PDF/UA rules that can be tested by machine, adds and repairs tags, and saves the result as a new copy; the original file is never changed. Phoebe's paid feature (fixing several files at once) is sold per seat, monthly or yearly, with an Enterprise tier of 25 seats; the current prices are on the product page, https://www.beyond-a11y.com/product-page/phoebe-by-beyond-a11y. Start with the 30-day evaluation: order it there at $0 and the activation code arrives by email; its 30 days count from the day you activate it in Phoebe. A paid code arrives the same way. For more seats or volume pricing: info@beyond-a11y.com.
 
 - Installer and README: https://github.com/beyond-a11y/phoebe-releases
 - All Beyond A11y products: https://www.beyond-a11y.com/category/all-products
