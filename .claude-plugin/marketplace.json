@@ -2,17 +2,46 @@
   "name": "beyond-a11y",
   "owner": {
     "name": "Beyond-A11y, LLC",
-    "email": "info@beyond-a11y.com"
+    "email": "info@beyond-a11y.com",
+    "url": "https://www.beyond-a11y.com"
   },
+  "description": "Malimbe by Beyond A11y: licensed accessibility tools for coding agents. Free 30-day trial, then a monthly or annual per-seat subscription.",
   "metadata": {
-    "description": "Accessibility tools for coding agents from Beyond A11y."
+    "description": "Malimbe by Beyond A11y: licensed accessibility tools for coding agents. Free 30-day trial, then a monthly or annual per-seat subscription."
   },
   "plugins": [
     {
       "name": "malimbe",
+      "displayName": "Malimbe by Beyond A11y",
       "source": "./plugins/malimbe",
-      "description": "Accessibility for coding agents: WCAG 2.2 A/AA audits, accessible component guidance, release gates.",
-      "version": "0.6.1"
+      "description": "Accessibility for coding agents: WCAG 2.2 A/AA audits, accessible component guidance, release gates. Free 30-day trial, then a per-seat subscription.",
+      "version": "0.6.1",
+      "author": {
+        "name": "Beyond-A11y, LLC",
+        "email": "info@beyond-a11y.com",
+        "url": "https://beyond-a11y.com"
+      },
+      "homepage": "https://www.beyond-a11y.com/product-page/malimbe-by-beyond-a11y",
+      "repository": "https://github.com/beyond-a11y/malimbeba-releases",
+      "license": "SEE LICENSE IN LICENSE",
+      "category": "accessibility",
+      "keywords": [
+        "accessibility",
+        "a11y",
+        "wcag",
+        "wcag22",
+        "axe-core",
+        "aria",
+        "section-508",
+        "ada"
+      ],
+      "tags": [
+        "accessibility",
+        "wcag",
+        "audit",
+        "release-gate",
+        "subscription"
+      ]
     }
   ]
 }
