@@ -10,10 +10,10 @@ Malimbe is honest about limits: automated checks are necessary but not sufficien
 
 | Where | How |
 |---|---|
-| VS Code (GitHub Copilot) | Search `@mcp malimbe` in the Extensions view, or add `npx -y malimbeba@0.6.1` as an MCP server |
+| VS Code (GitHub Copilot) | Search `@mcp malimbe` in the Extensions view, or add `npx -y malimbeba@0.7.0` as an MCP server |
 | Claude Code | `/plugin marketplace add beyond-a11y/malimbeba-releases` then `/plugin install malimbe@beyond-a11y` |
-| Claude Desktop | Download `malimbeba-0.6.1.mcpb` from [the 0.6.1 release](https://github.com/beyond-a11y/malimbeba-releases/releases/tag/v0.6.1) and double-click it |
-| Cursor and any other MCP client | `npx -y malimbeba@0.6.1` |
+| Claude Desktop | Download `malimbeba-0.7.0.mcpb` from [the 0.7.0 release](https://github.com/beyond-a11y/malimbeba-releases/releases/tag/v0.7.0) and double-click it |
+| Cursor and any other MCP client | `npx -y malimbeba@0.7.0` |
 
 Requires Node.js 18.17 or later. Browser-based audits use an installed Chrome or Edge.
 
@@ -22,8 +22,6 @@ Requires Node.js 18.17 or later. Browser-based audits use an installed Chrome or
 Every tool is free for 30 days from first launch, with no account and no card. After the trial, Malimbe needs a paid validation code to run.
 
 Plans: https://www.beyond-a11y.com/product-page/malimbe-by-beyond-a11y
-
-Plan table, seat buying and directory notes: [LISTING.md](LISTING.md) and [DIRECTORIES.md](DIRECTORIES.md).
 
 ## Tools
 

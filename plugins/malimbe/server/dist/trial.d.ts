@@ -5,6 +5,7 @@ export interface LicensePayload {
     expiresAt?: number;
     plan?: string;
     seats?: number;
+    skillsKey?: string;
 }
 export interface Entitlement {
     allowed: boolean;

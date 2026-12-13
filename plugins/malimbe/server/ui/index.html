@@ -8,43 +8,46 @@
 <style>
   :root {
     color-scheme: light;
-    --bg: #F5F7FF;
-    --surface: #FFFFFF;
-    --ink: #14181F;
-    --muted: #55606F;
-    --line: #7C8798;
-    --primary: #2F5DFF;      /* generate */
+    --bg: #f8f9fa;
+    --surface: #ffffff;
+    --ink: #111318;
+    --muted: #4f5663;
+    --line: #6b7280;
+    --primary: #0c3c60;
     --primary-ink: #ffffff;
-    --primary-strong: #1D4ED8; /* text on the masthead's gradient-tinted background only -- #2F5DFF measures under 4.5:1 there */
-    --audit: #0E6E86;        /* audit */
-    --pass: #15803D;
-    --block: #DF3336;
-    --chip: #EEF2FF;
-    --focus: #F59E0B;        /* high-visibility focus ring */
+    --primary-strong: #0c3c60;
+    --audit: #245e8c;
+    --pass: #1e6b3a;
+    --block: #c41e1c;
+    --chip: #e8eef3;
+    --focus: #0c3c60;
     --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
     --sans: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
     --radius: 10px;
-    --shadow: 0 18px 42px rgba(47, 93, 255, 0.12);
-    --code-color: #0f172a;
-    --code-bg: #f8fafc;
+    --shadow: 0 8px 24px rgba(10,11,13,0.14);
+    --code-color: #111318;
+    --code-bg: #eef1f4;
+    --accent: #0c3c60;
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #07111D;
-    --surface: #111C2A;
-    --ink: #F3F6FB;
-    --muted: #A8B4C2;
-    --line: #263548;
-    --primary: #7FA2FF;
-    --primary-ink: #07111D;
-    --primary-strong: #7FA2FF; /* same as --primary -- dark mode already measures well above 4.5:1 here */
-    --audit: #3AA4C8;
-    --pass: #5CD69A;
-    --block: #FF7A7A;
-    --chip: #17263A;
-    --shadow: 0 20px 45px rgba(3, 10, 20, 0.32);
-    --code-color: #f8fbff;
-    --code-bg: #060b14;
+    --bg: #0a0b0d;
+    --surface: #15181e;
+    --ink: #f2f3f5;
+    --muted: #a9b1bd;
+    --line: #7a8494;
+    --primary: #8cbcdb;
+    --primary-ink: #0a0b0d;
+    --primary-strong: #8cbcdb;
+    --audit: #a9cfe8;
+    --pass: #7fd6a0;
+    --block: #ff8a84;
+    --chip: #16222e;
+    --shadow: 0 8px 24px rgba(0,0,0,0.45);
+    --code-color: #f2f3f5;
+    --code-bg: #0a0b0d;
+    --accent: #8cbcdb;
+    --focus: #8cbcdb;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
@@ -141,10 +144,8 @@
 
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
-  /* Malimbe design-system theme (malimbe-light / malimbe-dark), 2026-12-07. Overrides the values above;
-     source of truth: design-system/tokens.json. Blue radial glow removed. */
-  :root{--bg:#f8f9fa;--surface:#ffffff;--ink:#111318;--muted:#4f5663;--line:#6b7280;--accent:#0c3c60;--primary:#0c3c60;--primary-ink:#ffffff;--primary-strong:#0c3c60;--audit:#245e8c;--pass:#1e6b3a;--block:#c41e1c;--chip:#e8eef3;--focus:#0c3c60;--shadow:0 8px 24px rgba(10,11,13,0.14);--code-color:#111318;--code-bg:#eef1f4;}
-  :root[data-theme="dark"]{--bg:#0a0b0d;--surface:#15181e;--ink:#f2f3f5;--muted:#a9b1bd;--line:#7a8494;--accent:#8cbcdb;--primary:#8cbcdb;--primary-ink:#0a0b0d;--primary-strong:#8cbcdb;--audit:#a9cfe8;--pass:#7fd6a0;--block:#ff8a84;--chip:#16222e;--focus:#8cbcdb;--shadow:0 8px 24px rgba(0,0,0,0.45);--code-color:#f2f3f5;--code-bg:#0a0b0d;}
+  /* Malimbe design-system theme (malimbe-light / malimbe-dark), 2026-12-07: token values are in the
+     :root blocks above; source of truth: design-system/tokens.json. Blue radial glow removed. */
   body{background:var(--bg)}
   :focus-visible{outline-offset:2px;box-shadow:0 0 0 2px var(--bg)}
 

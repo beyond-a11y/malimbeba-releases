@@ -1,6 +1,6 @@
 # Choosing the right tool: Create vs. Audit
 
-Malimbe's 21 MCP tools and 7 Skills split into two everyday jobs — **generating**
+Malimbe's 21 MCP tools and 6 Skills split into two everyday jobs — **generating**
 new or changed UI, and **auditing** UI that already exists — plus a shared layer
 that turns either one into a release verdict. This page is a map, not a new
 source of truth: for the actual decision hierarchy and rules, see
@@ -84,7 +84,7 @@ in the [README](README.md#scope-and-honest-limits).
 | `a11y_consistency_check` | MCP tool | Audit | Compares every component in the manifest against every other for library-wide drift — prop naming, tokens, duplicate pattern implementations. |
 | `a11y_build_audit_prompt` | MCP tool | Audit | Assembles a ready-to-paste audit prompt: classifies the target (repo / internal / external, single-page / crawl) and picks the right audit tool automatically. |
 | `accessibility-release-governance` | Skill | Verify & govern | Encodes the seven required gates, three risk tiers, and definition of done that make accessibility a release requirement rather than a suggestion. |
-| `malimbeba-dev` | Skill | Verify & govern | Build, test, review-gate loop, and release hygiene for working on Malimbe. The build and test section applies to a source checkout only. |
+| `malimbeba-dev` | Internal Skill (not shipped) | Verify & govern | Build, test, review-gate loop, and release hygiene for working on Malimbe itself. Lives in this source repo only; the build leaves it out of the package (`scripts/embed-skills.mjs`). |
 | `a11y_checklist` | MCP tool | Verify & govern | Engineering-ready per-component checklist, tagged by verification method (auto / auto+manual / manual / design) and which required gate it rolls up to. |
 | `a11y_release_gate` | MCP tool | Verify & govern | Evaluates a component against the seven required gates and returns a PASS / BLOCKED verdict, backed by hash-verified browser-audit evidence. |
 | `a11y_manifest_record` | MCP tool | Verify & govern | Persists a component's gate verdict, evidence, provenance, and API surface to the library manifest — repo state you commit. |

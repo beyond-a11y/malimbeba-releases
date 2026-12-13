@@ -26,9 +26,9 @@ The 30-day beta starts on first launch, not on download. The source repository
 remains private; the release repository contains only the installable package
 and release notes.
 
-Download the latest `malimbeba-0.6.1.tgz`, then install and check your beta status:
+Download the latest `malimbeba-0.7.0.tgz`, then install and check your beta status:
 ```bash
-npm install -g ./malimbeba-0.6.1.tgz
+npm install -g ./malimbeba-0.7.0.tgz
 malimbeba-license status
 ```
 
@@ -39,6 +39,16 @@ malimbeba-license activate YOUR-VALIDATION-CODE
 Then run `malimbeba doctor` for browser readiness and your ready-to-paste MCP
 configuration. Paid codes are lifetime unless your purchase terms state an
 expiry.
+
+**The Skills need a validation code.** The Skills (see What's included) are
+encrypted inside the package and open only with a validation code issued on or
+after 2026-12-12. The free 30-day trial code comes from the $0 order on the
+[Malimbe product page](https://www.beyond-a11y.com/product-page/malimbe-by-beyond-a11y);
+a paid code arrives with your purchase. Without a code the server still runs
+and lists the Skills by name, with a note on how to get one. A code issued
+before that date still validates the product but cannot open the Skills:
+write to info@beyond-a11y.com for a reissued code at no charge.
+`malimbeba-license status` reports whether your code opens them.
 
 ### No coding agent? Use the browser-only UI
 
@@ -121,8 +131,10 @@ system browser, or provision one on request via `malimbeba doctor --fix`.
   `accessibility-auditing`, `audit-reporting`, and
   `accessibility-release-governance`, served by the Malimbe server as MCP
   resources (`a11y://skills` lists them; `a11y://skills/<name>` is one Skill)
-  and as prompts. They are not installed as files, and they sit behind the
-  same trial and validation code as the tools. A seventh, `malimbeba-dev`
+  and as prompts. They are not installed as files; their text is encrypted in
+  the package and opens only with a validation code issued on or after
+  2026-12-12 (the free trial code or a paid one; see Getting the beta). A
+  seventh, `malimbeba-dev`
   (build, test, review-gate, and release workflow), is for work on Malimbe's
   own source and is not served. The Skills encode the decision
   hierarchy, non-negotiables, provenance-first audit discipline, human-readable
@@ -167,7 +179,7 @@ These are stated plainly because a tool that overclaims is worse than no tool.
 
 ## Status
 
-**Early access — v0.6.1 (beta).** The engine, gates, Skills, UIs, and reference
+**Early access — v0.7.0 (beta).** The engine, gates, Skills, UIs, and reference
 component are built and tested; the API may still evolve ahead of a 1.0 release.
 
 ## License

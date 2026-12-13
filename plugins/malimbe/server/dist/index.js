@@ -35,7 +35,7 @@ import { closeBrowser } from "./engine/render.js";
 import { getEntitlement } from "./trial.js";
 import { registerSkills } from "./skills.js";
 import { DECISION_HIERARCHY, DEFINITION_OF_DONE, ENFORCEMENT_PRINCIPLES, OBJECTIVE, IMPLEMENTATION_CHECKLIST, NON_NEGOTIABLES, RELEASE_LIFECYCLE, REQUIRED_GATES, RISK_TIERS, PROVENANCE_TIERS, SUCCESS_CRITERIA, } from "./policy/policy.js";
-function createServer() {
+function createServer(entitlement) {
     const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION });
     registerAuditTool(server);
     registerGuidanceTool(server);
@@ -56,9 +56,9 @@ function createServer() {
     registerManifestTools(server);
     registerAuditDemoTool(server);
     registerBrowserCheckTool(server);
-    // The Skills are served by the server (resources and prompts), not shipped as loose files,
-    // so they sit behind the same trial and paid-code gate as the tools.
-    registerSkills(server);
+    // The Skills are served by the server (resources and prompts), not shipped as loose files, and
+    // their bodies are encrypted: only the skillsKey in a verified validation code opens them.
+    registerSkills(server, entitlement);
     // Expose the release policy so clients, CI, and the UI read one source of truth.
     server.registerResource("policy", "a11y://policy", {
         title: "Accessibility release policy",
@@ -142,7 +142,7 @@ async function main() {
     }
     if (!entitlement.licensed)
         console.error(entitlement.message);
-    const server = createServer();
+    const server = createServer(entitlement);
     const transport = new StdioServerTransport();
     const shutdown = async () => {
         try {

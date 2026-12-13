@@ -6,9 +6,10 @@
 <title>Malimbe by Beyond-A11y — component tester</title>
 <link rel="icon" type="image/png" href="assets/malimbe-favicon-32.png">
 <style>
-  :root{color-scheme:light;--bg:#F6F7F9;--surface:#fff;--ink:#14181F;--muted:#55606F;--line:#7C8798;--crit:#B4231C;--ser:#B45309;--mod:#4338CA;--mod-border:#4338CA;--pass:#15803D;--focus:#F59E0B;--chip-bg:#EEF0F5;
-    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;}
-  :root[data-theme="dark"]{color-scheme:dark;--bg:#07111D;--surface:#111C2A;--ink:#F3F6FB;--muted:#A8B4C2;--line:#263548;--crit:#FF7A7A;--ser:#F2A65A;--mod:#4338CA;--mod-border:#A5B4FC;--pass:#5CD69A;--focus:#F59E0B;--chip-bg:#17263A}
+  :root{color-scheme:light;--bg:#f8f9fa;--surface:#ffffff;--ink:#111318;--muted:#4f5663;--line:#6b7280;--crit:#c41e1c;--ser:#8a5300;--mod:#245e8c;--mod-border:#245e8c;--pass:#1e6b3a;--focus:#0c3c60;--chip-bg:#e8eef3;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    --accent: #0c3c60;}
+  :root[data-theme="dark"]{color-scheme:dark;--bg:#0a0b0d;--surface:#15181e;--ink:#f2f3f5;--muted:#a9b1bd;--line:#7a8494;--crit:#ff8a84;--ser:#f2c063;--mod:#245e8c;--mod-border:#a9cfe8;--pass:#7fd6a0;--focus:#8cbcdb;--chip-bg:#16222e;--accent:#8cbcdb}
   *{box-sizing:border-box}html,body{margin:0}
   body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.5}
   .theme-toggle{display:inline-flex;align-items:center;gap:8px;margin-top:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 12px;font:inherit;font-weight:600;cursor:pointer}
@@ -37,10 +38,8 @@
   .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   .sr-only:focus{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;white-space:normal;display:inline-block;padding:8px 14px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px}
 
-  /* Malimbe design-system theme (malimbe-light / malimbe-dark), 2026-12-07. Overrides the values above;
-     source of truth: design-system/tokens.json. Blue radial glow removed. */
-  :root{--bg:#f8f9fa;--surface:#ffffff;--ink:#111318;--muted:#4f5663;--line:#6b7280;--crit:#c41e1c;--ser:#8a5300;--mod:#245e8c;--mod-border:#245e8c;--pass:#1e6b3a;--focus:#0c3c60;--chip-bg:#e8eef3;--accent:#0c3c60;}
-  :root[data-theme="dark"]{--bg:#0a0b0d;--surface:#15181e;--ink:#f2f3f5;--muted:#a9b1bd;--line:#7a8494;--crit:#ff8a84;--ser:#f2c063;--mod:#245e8c;--mod-border:#a9cfe8;--pass:#7fd6a0;--focus:#8cbcdb;--chip-bg:#16222e;--accent:#8cbcdb;}
+  /* Malimbe design-system theme (malimbe-light / malimbe-dark), 2026-12-07: token values are in the
+     :root blocks above; source of truth: design-system/tokens.json. Blue radial glow removed. */
   body{background:var(--bg)}
   :focus-visible{outline-offset:2px;box-shadow:0 0 0 2px var(--bg)}
 

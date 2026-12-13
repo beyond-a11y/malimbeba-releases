@@ -4,6 +4,17 @@ All notable changes to Malimbe by Beyond-A11y (`malimbeba`) are documented here.
 This project is distributed as early-access software; the API may evolve
 ahead of a 1.0 release.
 
+## [Unreleased]
+
+## [0.7.0] -- 2026-12-13 (Skills encrypted; opened by the validation code)
+
+- The Skills are encrypted inside the package (AES-256-GCM) and open only with a validation code
+  issued on or after 2026-12-12, which carries the content key. Without one the server still runs and
+  lists the Skills by name with a note on how to get a code; it serves no Skill text or prompt.
+  `malimbeba-license status` says whether the code in use opens them. Codes issued earlier still
+  validate the product; each earlier buyer is sent a reissued code, at the order's email address, that
+  opens the Skills.
+
 ## [0.6.1] -- 2026-12-08 (new interface look; accessibility fixes)
 
 - The guided view, expert view and component tester have a new look: a shared stylesheet
