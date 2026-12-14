@@ -22,7 +22,7 @@ Every plan starts with the free 30-day trial: no account and no card. The 30 day
 
 Buy a seat: https://www.beyond-a11y.com/product-page/malimbe-by-beyond-a11y
 
-The plans page (https://www.beyond-a11y.com/pricing-plans/plans-pricing) lists the same three prices under the names "Malimbe Standard" (monthly), "Malimbe (Annual)" and "Malimbe Enterprise".
+The plans page (https://www.beyond-a11y.com/pricing-plans/plans-pricing) lists the same three plans under the same names and prices (renamed to match on 2026-12-13).
 
 ## Buying seats
 
