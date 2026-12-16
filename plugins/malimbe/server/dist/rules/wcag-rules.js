@@ -239,6 +239,8 @@ export const RULES = [
             const out = [];
             for (const el of doc.querySelectorAll("[id]")) {
                 const id = el.getAttribute("id");
+                if (id.trim() === "")
+                    continue; // an empty id gives the element no id, so nothing can clash
                 const count = (seen.get(id) ?? 0) + 1;
                 seen.set(id, count);
                 if (count > 1)

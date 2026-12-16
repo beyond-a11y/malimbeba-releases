@@ -31,9 +31,9 @@ Get the free 30-day trial code (a $0 order) or a paid plan on the
 
 The 30-day beta starts on first launch, not on download.
 
-**Offline or no npm registry access?** Download `malimbeba-0.8.1.tgz` from the public
+**Offline or no npm registry access?** Download `malimbeba-0.8.2.tgz` from the public
 [Malimbe releases](https://github.com/beyond-a11y/malimbeba-releases/releases) page and
-install that file instead: `npm install -g ./malimbeba-0.8.1.tgz`. The same page has a
+install that file instead: `npm install -g ./malimbeba-0.8.2.tgz`. The same page has a
 Claude Desktop bundle, and that repository also holds the Claude Code plugin. The source
 repository is private.
 
@@ -204,7 +204,7 @@ These are stated plainly because a tool that overclaims is worse than no tool.
 
 ## Status
 
-**Early access — v0.8.1 (beta).** The engine, gates, Skills, UIs, and reference
+**Early access — v0.8.2 (beta).** The engine, gates, Skills, UIs, and reference
 component are built and tested; the API may still evolve ahead of a 1.0 release.
 
 ## License

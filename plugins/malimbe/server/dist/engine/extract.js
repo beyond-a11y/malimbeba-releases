@@ -17,6 +17,7 @@ const EXTRACT = `(() => {
   ${VISIBILITY_FN}
   ${MARKS_FN}
   const focusNominees = [];
+  const focusVisibleNominees = [];
   const iconNominees = [];
   const nominate = (list, kind, el) => list.push({ index: mark(kind, el), finding: findings.pop() });
 
@@ -203,12 +204,22 @@ const EXTRACT = `(() => {
           let act = document.activeElement;
           while (act && act.shadowRoot && act.shadowRoot.activeElement) act = act.shadowRoot.activeElement;
           if (act !== el) { if (prev && prev.focus) prev.focus(); continue; }
+          // A focus ring that animates in (transition: outline 0 -> 3px) is still
+          // 0 px wide at the instant of focus. Jump running transitions to their
+          // end so the finished focus style is judged, not its first frame.
+          if (el.getAnimations) for (const an of el.getAnimations()) { try { an.finish(); } catch {} }
           const f = getComputedStyle(el);
           const noOutline = f.outlineStyle === 'none' || parseFloat(f.outlineWidth) === 0;
           const noShadow = !f.boxShadow || f.boxShadow === 'none';
-          if (noOutline && noShadow) add('serious','focus-visible-computed','Focus indicator must be visible','2.4.7',el,
-            'No visible focus indicator when focused (no outline and no box-shadow).',
-            'Provide a :focus-visible outline or ring with at least 3:1 contrast.');
+          // Nominated, not reported: the focused state may be drawn by a wrapper
+          // (:focus-within), a pseudo-element or a fill change. nonText.ts
+          // reports it only when screenshots show no visible change on focus.
+          if (noOutline && noShadow) {
+            add('serious','focus-visible-computed','Focus indicator must be visible','2.4.7',el,
+              'No visible focus indicator when focused (no outline and no box-shadow)',
+              'Provide a :focus-visible outline or ring with at least 3:1 contrast.');
+            nominate(focusVisibleNominees, 'focusVisible', el);
+          }
           // Focus indicator contrast (WCAG 1.4.11). Nominated here, confirmed
           // from before/after-focus screenshots in nonText.ts, because the
           // focused state is often shown another way too (a fill change, a
@@ -322,7 +333,7 @@ const EXTRACT = `(() => {
 
   const html = '<html lang="' + (document.documentElement.getAttribute('lang') || '') + '">' +
     flatten(document.body) + '</html>';
-  return { html, findings, reviews, focusNominees, iconNominees, facts };
+  return { html, findings, reviews, focusNominees, focusVisibleNominees, iconNominees, facts };
 })()`;
 /** Run the main in-page pass on a rendered page. */
 export async function runExtract(page) {

@@ -6,6 +6,20 @@ ahead of a 1.0 release.
 
 ## [Unreleased]
 
+## [0.8.2] -- 2026-12-16 (WCAG 2.4.7: focus rings that animate in or are drawn by a wrapper are no longer reported missing)
+
+- Fix: the 2.4.7 check (`focus-visible-computed`) read a control's outline at the instant it took focus,
+  so a ring that fades in with a CSS transition counted as no ring. It now reads the style once the
+  transition has finished. Seen on an insurance site's footer links, 17 to 19 false failures a page.
+- Fix: the 2.4.7 check reported a missing focus indicator when the ring was drawn by another element,
+  such as a wrapper with `:focus-within`. A control whose own CSS shows no outline or box-shadow is now
+  screenshot unfocused and focused, the same comparison the 1.4.11 check uses, and is reported only when
+  focusing it changes almost nothing on screen. Controls that cannot be screenshot (covered, off screen,
+  or past the first 40 on a page) are listed under "Needs a human check" as `focus-visible-unchecked`.
+  On ucla.edu the 7 slider slides with no visible focus are still reported.
+- Fix: `duplicate-id` counted empty `id=""` attributes as duplicates of each other. An empty id gives
+  an element no id, so they are skipped. Seen 11 times on one page of the same site.
+
 ## [0.8.1] -- 2026-12-15 (subscription codes renew themselves; two static rules no longer report defects that are not there)
 
 - Added: subscription codes. A code for a monthly or annual plan stays active while the plan is paid.

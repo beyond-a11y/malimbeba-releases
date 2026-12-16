@@ -22,6 +22,16 @@ export interface CheckOutcome {
  */
 export declare function confirmFocusContrast(page: any, nominees: Nominee[]): Promise<CheckOutcome>;
 /**
+ * Missing focus indicators (2.4.7). The in-page pass nominates controls whose
+ * own CSS shows no outline or box-shadow when focused; this screenshots each
+ * one unfocused and focused and reports it only when fewer than
+ * FOCUS_MIN_STRONG_PIXELS changed by 3:1. A ring drawn by a wrapper
+ * (:focus-within, seen on progressive.com) or by a pseudo-element is visible
+ * in the screenshots, so it is not reported. Controls that cannot be
+ * screenshot (covered, off screen) and those past the per-page limit go to review.
+ */
+export declare function confirmFocusVisible(page: any, nominees: Nominee[]): Promise<CheckOutcome>;
+/**
  * Icon-only controls: a link or button whose only identification is its
  * graphic. The graphic is measured from a screenshot against the most
  * common colour round it (the control's fill or the page). An image still

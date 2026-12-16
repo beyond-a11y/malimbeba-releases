@@ -10,10 +10,10 @@ Malimbe is honest about limits: automated checks are necessary but not sufficien
 
 | Where | How |
 |---|---|
-| VS Code (GitHub Copilot) | Add `npx -y malimbeba@0.8.1` as an MCP server (or use the install link on the [Malimbe page](https://beyond-a11y.github.io/malimbeba-releases/)) |
+| VS Code (GitHub Copilot) | Add `npx -y malimbeba@0.8.2` as an MCP server (or use the install link on the [Malimbe page](https://beyond-a11y.github.io/malimbeba-releases/)) |
 | Claude Code | `/plugin marketplace add beyond-a11y/malimbeba-releases` then `/plugin install malimbe@beyond-a11y` |
-| Claude Desktop | Download `malimbeba-0.8.1.mcpb` from [the 0.8.1 release](https://github.com/beyond-a11y/malimbeba-releases/releases/tag/v0.8.1) and double-click it |
-| Cursor and any other MCP client | `npx -y malimbeba@0.8.1` |
+| Claude Desktop | Download `malimbeba-0.8.2.mcpb` from [the 0.8.2 release](https://github.com/beyond-a11y/malimbeba-releases/releases/tag/v0.8.2) and double-click it |
+| Cursor and any other MCP client | `npx -y malimbeba@0.8.2` |
 
 Requires Node.js 20 or later. Browser-based audits use an installed Chrome or Edge.
 

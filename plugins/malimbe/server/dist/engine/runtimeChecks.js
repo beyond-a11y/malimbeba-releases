@@ -1,5 +1,5 @@
 import { runExtract } from "./extract.js";
-import { confirmFocusContrast, checkIconControls, checkStateIndicators, checkToggles } from "./nonText.js";
+import { confirmFocusContrast, confirmFocusVisible, checkIconControls, checkStateIndicators, checkToggles } from "./nonText.js";
 import { runReflow } from "./reflow.js";
 import { understandingUrl } from "../rules/wcagCoverage.js";
 /**
@@ -20,6 +20,7 @@ export async function runRuntimeChecks(page, opts = {}) {
     const findings = [...ex.findings];
     const reviews = [...ex.reviews];
     const steps = [
+        ["Focus visible", "2.4.7", () => confirmFocusVisible(page, ex.focusVisibleNominees)],
         ["Focus indicator contrast", "1.4.11", () => confirmFocusContrast(page, ex.focusNominees)],
         ["Icon-only control contrast", "1.4.11", () => checkIconControls(page, ex.iconNominees)],
         ["Selected state contrast", "1.4.11", () => checkStateIndicators(page)],

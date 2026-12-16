@@ -11,6 +11,8 @@ export interface ExtractOutcome {
     findings: Finding[];
     reviews: ReviewItem[];
     focusNominees: Nominee[];
+    /** Controls whose own CSS shows no focus outline or box-shadow; confirmed from screenshots (2.4.7). */
+    focusVisibleNominees: Nominee[];
     iconNominees: Nominee[];
     facts: PageFacts;
 }

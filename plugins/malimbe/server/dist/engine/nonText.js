@@ -43,6 +43,40 @@ export async function confirmFocusContrast(page, nominees) {
     }
     return { findings, reviews };
 }
+/**
+ * Missing focus indicators (2.4.7). The in-page pass nominates controls whose
+ * own CSS shows no outline or box-shadow when focused; this screenshots each
+ * one unfocused and focused and reports it only when fewer than
+ * FOCUS_MIN_STRONG_PIXELS changed by 3:1. A ring drawn by a wrapper
+ * (:focus-within, seen on progressive.com) or by a pseudo-element is visible
+ * in the screenshots, so it is not reported. Controls that cannot be
+ * screenshot (covered, off screen) and those past the per-page limit go to review.
+ */
+export async function confirmFocusVisible(page, nominees) {
+    const findings = [];
+    const reviews = [];
+    const unmeasured = [...nominees.slice(FOCUS_CONFIRM_MAX)];
+    for (const n of nominees.slice(0, FOCUS_CONFIRM_MAX)) {
+        await page.evaluate(`document.activeElement && document.activeElement.blur && document.activeElement.blur()`);
+        const c = await clipForMark(page, "focusVisible", n.index, FOCUS_SHOT_MARGIN_PX);
+        if (!c) {
+            unmeasured.push(n);
+            continue;
+        }
+        const before = await shot(page, c.clip);
+        await page.evaluate(`window.__a11yMarks.focusVisible[${Number(n.index)}].focus({ preventScroll: true })`);
+        await page.waitForTimeout(FOCUS_SETTLE_MS);
+        const after = await shot(page, c.clip);
+        const { strong } = await compareShots(page, before, after);
+        if (strong >= FOCUS_MIN_STRONG_PIXELS)
+            continue;
+        findings.push({ ...n.finding, detail: `${n.finding.detail}, and focusing it changes only ${strong} pixel(s) by 3:1 or more (screenshots before and after focus).` });
+    }
+    if (unmeasured.length) {
+        reviews.push(review(unmeasured[0].finding, "focus-visible-unchecked", `${unmeasured.length} control(s) with no focus outline in CSS not measured`, `These controls show no outline or box-shadow when focused, but were not screenshot (past the first ${FOCUS_CONFIRM_MAX} on a page, covered by another element, or off screen), so whether focus is visible another way is unknown. The first is shown.`, "Tab to each control and check that you can see where focus is.", "2.4.7"));
+    }
+    return { findings, reviews };
+}
 /** Icon-only controls measured from screenshots per page. */
 const ICON_CHECK_MAX = 40;
 const ICON_SHOT_MARGIN_PX = 4;
