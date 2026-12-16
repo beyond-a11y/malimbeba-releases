@@ -3,6 +3,7 @@ export interface LicensePayload {
     licenseId: string;
     issuedAt: number;
     expiresAt?: number;
+    subscription?: string;
     plan?: string;
     seats?: number;
     skillsKey?: string;
@@ -14,6 +15,16 @@ export interface Entitlement {
     message: string;
     license?: LicensePayload;
 }
+export declare function configDir(): string;
+/** Keep a renewed subscription code beside the one the user activated, which is never rewritten. */
+export declare function saveRenewedCode(directory: string, code: string): void;
+/** The code in force: given, from the environment, or activated; with its latest renewal. */
+export declare function currentLicenseCode(options?: {
+    now?: number;
+    licenseCode?: string;
+    directory?: string;
+    publicKey?: string;
+}): string | undefined;
 export declare function verifyLicenseCode(code: string, options?: {
     now?: number;
     publicKey?: string;

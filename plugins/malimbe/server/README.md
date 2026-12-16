@@ -31,9 +31,9 @@ Get the free 30-day trial code (a $0 order) or a paid plan on the
 
 The 30-day beta starts on first launch, not on download.
 
-**Offline or no npm registry access?** Download `malimbeba-0.8.0.tgz` from the public
+**Offline or no npm registry access?** Download `malimbeba-0.8.1.tgz` from the public
 [Malimbe releases](https://github.com/beyond-a11y/malimbeba-releases/releases) page and
-install that file instead: `npm install -g ./malimbeba-0.8.0.tgz`. The same page has a
+install that file instead: `npm install -g ./malimbeba-0.8.1.tgz`. The same page has a
 Claude Desktop bundle, and that repository also holds the Claude Code plugin. The source
 repository is private.
 
@@ -44,6 +44,13 @@ malimbeba-license activate YOUR-VALIDATION-CODE
 Then run `malimbeba doctor` for browser readiness and your ready-to-paste MCP
 configuration. `malimbeba-license status` shows the days left when a code has an end
 date.
+
+**Subscriptions renew by themselves.** A code for a monthly or annual plan stays
+active while the plan is paid. Once the paid period is over, Malimbe sends the code,
+and nothing else, to Beyond-A11y to confirm the renewal. If your network blocks that
+check, the code still works for 7 days after the paid period; write to
+info@beyond-a11y.com for the next code by email. `malimbeba-license renew` checks on
+demand.
 
 **The Skills need a validation code.** The Skills (see What's included) are
 encrypted inside the package and open only with a validation code issued on or
@@ -64,7 +71,8 @@ malimbeba-ui
 ```
 and open **http://127.0.0.1:4173** in any browser. It's a local-only server
 that runs WCAG 2.2 A+AA audits (axe-core, in a headless browser) directly from
-the page, with no agent in the loop. Malimbe sends no telemetry. The browser it
+the page, with no agent in the loop. Malimbe sends no telemetry. With a subscription
+code it confirms each renewal online, sending only that code. The browser it
 starts loads the pages you audit, and an installed Chrome or Edge can make its own
 background requests to its maker. Tested on Windows and Linux; not tested on
 macOS. Stop it with Ctrl+C.
@@ -196,7 +204,7 @@ These are stated plainly because a tool that overclaims is worse than no tool.
 
 ## Status
 
-**Early access — v0.8.0 (beta).** The engine, gates, Skills, UIs, and reference
+**Early access — v0.8.1 (beta).** The engine, gates, Skills, UIs, and reference
 component are built and tested; the API may still evolve ahead of a 1.0 release.
 
 ## License

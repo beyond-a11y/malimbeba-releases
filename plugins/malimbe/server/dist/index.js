@@ -32,6 +32,7 @@ import { registerBrowserCheckTool } from "./tools/browserCheck.js";
 import { RULES } from "./rules/wcag-rules.js";
 import { EXTERNAL_REFERENCES } from "./rules/sources.js";
 import { closeBrowser } from "./engine/render.js";
+import { renewSubscription } from "./renewal.js";
 import { getEntitlement } from "./trial.js";
 import { registerSkills } from "./skills.js";
 import { DECISION_HIERARCHY, DEFINITION_OF_DONE, ENFORCEMENT_PRINCIPLES, OBJECTIVE, IMPLEMENTATION_CHECKLIST, NON_NEGOTIABLES, RELEASE_LIFECYCLE, REQUIRED_GATES, RISK_TIERS, PROVENANCE_TIERS, SUCCESS_CRITERIA, } from "./policy/policy.js";
@@ -134,7 +135,14 @@ function createServer(entitlement) {
     return server;
 }
 async function main() {
-    const entitlement = getEntitlement();
+    let entitlement = getEntitlement();
+    if (entitlement.allowed) {
+        // Still covered: check in the background, so a slow or blocked network never delays the start.
+        void renewSubscription();
+    }
+    else if ((await renewSubscription()) === "renewed") {
+        entitlement = getEntitlement();
+    }
     if (!entitlement.allowed) {
         console.error(entitlement.message);
         process.exitCode = 1;

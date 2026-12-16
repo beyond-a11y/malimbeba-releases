@@ -14,6 +14,19 @@ function finding(el, rule, detail) {
         detail,
     };
 }
+/** True when markup alone shows the element is not rendered or is hidden from assistive tech:
+ * the hidden attribute, inline display:none or visibility:hidden, or aria-hidden="true" on it or an
+ * ancestor. Stylesheet rules can't be seen here, so this can only rule elements out, never in. */
+function isStaticallyHidden(el) {
+    for (let n = el; n && n.rawTagName; n = n.parentNode) {
+        if (n.hasAttribute?.("hidden") || n.getAttribute?.("aria-hidden") === "true")
+            return true;
+        const style = (n.getAttribute?.("style") ?? "").toLowerCase().replace(/\s+/g, "");
+        if (/(^|;)display:none/.test(style) || /(^|;)visibility:hidden/.test(style))
+            return true;
+    }
+    return false;
+}
 function isLabelWrapped(el) {
     let p = el.parentNode;
     while (p) {
@@ -332,16 +345,18 @@ export const RULES = [
     },
     {
         id: "role-conflict",
-        title: "ARIA role must not conflict with or restate native semantics",
-        wcag: ["4.1.2"],
+        title: "ARIA role should not conflict with or restate native semantics",
+        // Best practice, not a WCAG failure: ARIA in HTML allows role="button" on <a href>, and a
+        // redundant role changes nothing a user gets. Malimbe's authoring policy still asks for it.
+        wcag: [],
         level: "A",
-        impact: "serious",
+        impact: "minor",
         fix: "Remove the redundant role, or use the correct native element instead of overriding its role.",
         check: (doc) => {
             const out = [];
             for (const el of doc.querySelectorAll("[role]")) {
                 const role = (el.getAttribute("role") ?? "").trim().toLowerCase();
-                if (!role)
+                if (!role || isStaticallyHidden(el))
                     continue;
                 const implicit = implicitRole(el);
                 const tag = el.rawTagName?.toLowerCase();
@@ -377,7 +392,10 @@ export const RULES = [
                     continue;
                 const id = el.getAttribute("id");
                 const hasVisibleLabel = (id && labelFors.has(id)) || isLabelWrapped(el);
-                if (!hasVisibleLabel) {
+                // A field named by aria-label, aria-labelledby or title is not "labelled only by a placeholder".
+                // Whether it also needs a visible label is a 3.3.2 judgment, listed under Needs a human check.
+                const hasOtherName = ["aria-label", "aria-labelledby", "title"].some((a) => (el.getAttribute(a) ?? "").trim());
+                if (!hasVisibleLabel && !hasOtherName) {
                     out.push(finding(el, RULES[15], "Field is labelled only by a placeholder, which vanishes once the user types."));
                 }
             }

@@ -8,8 +8,34 @@ const PRODUCT_ID = "malimbeba";
 const LICENSE_PUBLIC_KEY = `-----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEA6KYt9e/ps3oaDkJVL8RZNzCNt4nYi1G8yUdfz7+FVSU=
 -----END PUBLIC KEY-----`;
-function configDir() {
+export function configDir() {
     return process.env.MALIMBEBA_CONFIG_DIR?.trim() || join(homedir(), ".malimbeba");
+}
+const RENEWED_FILE = "renewed-license";
+/** Keep a renewed subscription code beside the one the user activated, which is never rewritten. */
+export function saveRenewedCode(directory, code) {
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(join(directory, RENEWED_FILE), code.trim(), "utf8");
+}
+/** The renewed code, when it continues the same subscription for longer than `code` does. */
+function laterRenewal(directory, code, options) {
+    let renewed;
+    try {
+        renewed = readFileSync(join(directory, RENEWED_FILE), "utf8").trim();
+    }
+    catch {
+        return code;
+    }
+    const current = verifyLicenseCode(code, options).license;
+    const next = verifyLicenseCode(renewed, options).license;
+    const continues = current?.subscription !== undefined && next?.subscription === current.subscription;
+    return continues && (next?.expiresAt ?? 0) > (current?.expiresAt ?? 0) ? renewed : code;
+}
+/** The code in force: given, from the environment, or activated; with its latest renewal. */
+export function currentLicenseCode(options = {}) {
+    const directory = options.directory ?? configDir();
+    const code = options.licenseCode?.trim() || process.env.MALIMBEBA_LICENSE_KEY?.trim() || savedLicenseCode(directory);
+    return code ? laterRenewal(directory, code, options) : undefined;
 }
 function savedLicenseCode(directory) {
     try {
@@ -93,7 +119,7 @@ export function verifyLicenseCode(code, options = {}) {
 export function getEntitlement(options = {}) {
     const now = options.now ?? Date.now();
     const directory = options.directory ?? configDir();
-    const code = options.licenseCode?.trim() || process.env.MALIMBEBA_LICENSE_KEY?.trim() || savedLicenseCode(directory);
+    const code = currentLicenseCode(options);
     // The trial clock starts at first use in every case, with or without a code. If it only started
     // once no code was valid, a time-limited code would be followed by a fresh 30-day trial.
     const started = firstRunTimestamp(directory, now);
@@ -104,6 +130,18 @@ export function getEntitlement(options = {}) {
             const license = verification.license;
             if (license.expiresAt === undefined) {
                 return { allowed: true, licensed: true, remainingDays: 0, message: "Paid license validated.", license };
+            }
+            if (license.subscription) {
+                if (now < license.expiresAt) {
+                    const until = new Date(license.expiresAt).toISOString().slice(0, 10);
+                    const days = Math.ceil((license.expiresAt - now) / DAY_MS);
+                    return {
+                        allowed: true, licensed: true, remainingDays: days, license,
+                        message: `Subscription active. It renews by itself while your plan is paid; this code works until ${until}.`,
+                    };
+                }
+                const ended = "Malimbe by Beyond-A11y — your subscription has ended, or its renewal could not be confirmed online. If your plan is paid, connect to the internet and start Malimbe again, or write to info@beyond-a11y.com for a new code. Plans: https://www.beyond-a11y.com/product-page/malimbe-by-beyond-a11y";
+                return { allowed: false, licensed: false, remainingDays: 0, message: ended };
             }
             const termEnds = acceptanceTime(directory, license, now) + (license.expiresAt - license.issuedAt);
             if (now < termEnds) {

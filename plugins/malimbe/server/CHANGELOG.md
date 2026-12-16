@@ -6,6 +6,22 @@ ahead of a 1.0 release.
 
 ## [Unreleased]
 
+## [0.8.1] -- 2026-12-15 (subscription codes renew themselves; two static rules no longer report defects that are not there)
+
+- Added: subscription codes. A code for a monthly or annual plan stays active while the plan is paid.
+  Once the paid period is over, Malimbe sends the code, and nothing else, to Beyond-A11y's licensing
+  service and saves the renewed code it gets back. If the check is blocked or fails, the code keeps
+  working for 7 days after the paid period; `malimbeba-license renew` checks on demand. The trial and
+  every other kind of code never make this check.
+
+- Fix: `role-conflict` reported hidden elements (inline `display:none`, `hidden`, `aria-hidden`) and
+  called `role="button"` on a link a serious WCAG 4.1.2 failure. ARIA in HTML allows that role on a link,
+  and a redundant role is not a failure, so it is now a minor best-practice finding with no WCAG
+  criterion, and hidden elements are skipped. Seen on Google's site search box, 40 times in one crawl.
+- Fix: `placeholder-label` said a field was "labelled only by a placeholder" when it had an
+  `aria-label`, `aria-labelledby` or `title`. Those fields are no longer reported; whether they also need
+  a visible label (3.3.2) stays under "Needs a human check".
+
 ## [0.8.0] -- 2026-12-15 (axe-core in URL and crawl audits; 1.4.10 and 1.4.11 checked; Node 20)
 
 - Docs: the README installs from npm first and links the product page for the trial code and paid
