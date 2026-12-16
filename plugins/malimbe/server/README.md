@@ -13,32 +13,37 @@ It ships as a Model Context Protocol (MCP) server, a set of encoded-expertise
 Skills that the server serves (`a11y://skills`), and plain-language
 prompt-building UIs. The MCP server is the plumbing,
 the Skills are the practitioner judgment, and the UIs are the front door.
-Malimbe is model- and platform-agnostic: it plugs into Claude Code, VS Code,
-Codex, Cursor, GitHub Copilot, and any editor that speaks `mcp.json`.
+Malimbe is used regularly in Claude Code and in GitHub Copilot in VS Code. It is a
+standard stdio MCP server, so other MCP clients such as Codex, Cursor and Claude
+Desktop can launch it too; those have not been tested end to end.
 
 Malimbe is a product of **Beyond-A11y, LLC** — [beyond-a11y.com](https://beyond-a11y.com).
 
 ## Getting the beta
 
-Download the latest `.tgz` from the public
-[Malimbe releases](https://github.com/beyond-a11y/malimbeba-releases/releases).
-The 30-day beta starts on first launch, not on download. The source repository
-remains private; the release repository contains only the installable package
-and release notes.
-
-Download the latest `malimbeba-0.7.0.tgz`, then install and check your beta status:
+Install from npm, then check your beta status:
 ```bash
-npm install -g ./malimbeba-0.7.0.tgz
+npm install -g malimbeba
 malimbeba-license status
 ```
+Get the free 30-day trial code (a $0 order) or a paid plan on the
+[Malimbe product page](https://www.beyond-a11y.com/product-page/malimbe-by-beyond-a11y).
+
+The 30-day beta starts on first launch, not on download.
+
+**Offline or no npm registry access?** Download `malimbeba-0.8.0.tgz` from the public
+[Malimbe releases](https://github.com/beyond-a11y/malimbeba-releases/releases) page and
+install that file instead: `npm install -g ./malimbeba-0.8.0.tgz`. The same page has a
+Claude Desktop bundle, and that repository also holds the Claude Code plugin. The source
+repository is private.
 
 After purchase, activate the validation code sent to you:
 ```bash
 malimbeba-license activate YOUR-VALIDATION-CODE
 ```
 Then run `malimbeba doctor` for browser readiness and your ready-to-paste MCP
-configuration. Paid codes are lifetime unless your purchase terms state an
-expiry.
+configuration. `malimbeba-license status` shows the days left when a code has an end
+date.
 
 **The Skills need a validation code.** The Skills (see What's included) are
 encrypted inside the package and open only with a validation code issued on or
@@ -57,10 +62,12 @@ client at all. Run:
 ```bash
 malimbeba-ui
 ```
-and open **http://127.0.0.1:4173** in any browser. It's a local-only server —
-nothing leaves your machine — that runs real, live WCAG 2.2 A+AA audits
-(axe-core, in a headless browser) directly from the page, with no agent in
-the loop. Works the same on macOS, Windows, and Linux. Stop it with Ctrl+C.
+and open **http://127.0.0.1:4173** in any browser. It's a local-only server
+that runs WCAG 2.2 A+AA audits (axe-core, in a headless browser) directly from
+the page, with no agent in the loop. Malimbe sends no telemetry. The browser it
+starts loads the pages you audit, and an installed Chrome or Edge can make its own
+background requests to its maker. Tested on Windows and Linux; not tested on
+macOS. Stop it with Ctrl+C.
 
 ---
 
@@ -88,14 +95,16 @@ tool credible and keeps its users out of legal trouble.
 
 **Build** — Describe a component in plain language and Malimbe maps everyday
 phrasing to the right ARIA Authoring Practices pattern (a "searchable dropdown"
-becomes a combobox, a "kebab menu" becomes a menu button), then injects the
-full keyboard and focus contract into the prompt your agent receives.
+becomes a combobox, a "kebab menu" becomes a menu button), says which pattern it
+assumed when you ask for guidance, and puts the full keyboard and focus contract
+into the prompt your agent receives.
 
-**Review** — Audit a repo path, an internal/localhost target, or a public URL.
+**Review** — Audit a public URL, an internal or localhost URL, or component
+files from your repo.
 Malimbe runs an axe-core audit of record (WCAG 2.2 A + AA) in a real browser,
 plus static rules for cases a scanner can catch on its own. It can crawl a site
-same-origin, and — uniquely — review *unhosted* component code before it is ever
-deployed.
+same-origin (up to 20 pages), and review *unhosted* component code before it is
+ever deployed.
 
 **Govern** — Enforce a definition of done across a whole design system: seven
 required quality gates, three component risk tiers, a manifest of what has
@@ -112,10 +121,11 @@ paired build/audit prompt builders that stay in sync with everything below, URL
 and crawl audits, an axe audit of record, platform and stack detection that
 says where each fix has to happen, pre-production review of unhosted
 code, a manifest and library-status rollup, a consistency check, a
-provenance-enforcing release gate, and a browser-readiness check) plus three
-resources — `a11y://policy`, `a11y://ruleset`, and `a11y://references` — so an
-agent can read the governing policy, rule set, and curated external references
-directly.
+provenance-enforcing release gate, and a browser-readiness check) plus four
+resources — `a11y://policy`, `a11y://ruleset`, `a11y://references`, and
+`a11y://ux-guidance` — so an agent can read the governing policy, rule set,
+curated external references, and UX guidance directly. The Skills are served as
+resources too (see What's included).
 
 Browser-backed audits use Playwright with a layered fallback: Malimbe will
 reuse an installed Chrome or Edge where it can (zero download), discover a
@@ -125,7 +135,7 @@ system browser, or provision one on request via `malimbeba doctor --fix`.
 
 ## What's included
 
-- **MCP server** — Node/TypeScript, launched over stdio (see Installing it, above).
+- **MCP server** — Node/TypeScript, launched over stdio (see Getting the beta, above).
 - **Skills** — `accessible-ui-design`, `ux-best-practices`,
   `accessible-component-authoring`,
   `accessibility-auditing`, `audit-reporting`, and
@@ -149,9 +159,13 @@ system browser, or provision one on request via `malimbeba doctor --fix`.
   usage documentation, UI assets, and demos. Test suites, build configuration,
   templates, marketing pages, and customer-specific audit reports stay out of
   the installable tarball.
-- **Reference component** — `<a11y-dialog>`, a fully accessible dialog built on
-  the native `<dialog>` element with an explicit focus trap for slotted content,
-  passing its own audit and a Tier-2 release gate. It doubles as a worked recipe.
+- **Reference component** — `<a11y-dialog>`, a dialog built on the native
+  `<dialog>` element with an explicit focus trap for slotted content. It ships
+  inside the `accessible-component-authoring` Skill (so it opens with a
+  validation code), passes its own `a11y_audit_demo` audit, and doubles as a
+  worked recipe.
+- **Example component** — `<malimbe-carousel>` ships as a file in `components/`.
+  Its manual reviews are not done and it has not been through the release gate.
 
 ---
 
@@ -160,8 +174,10 @@ system browser, or provision one on request via `malimbeba doctor --fix`.
 - Malimbe checks conformance signals and enforces process. It does **not**
   replace manual verification: keyboard operation, screen-reader output, and
   cognitive clarity are manual gates by design.
-- Static rules cannot detect the *absence* of semantics — a bare `<div>` "modal"
-  produces zero static findings. Browser mode exists precisely to close that gap.
+- No automated check here detects *missing* semantics: a bare `<div>` "modal"
+  with no dialog role produces zero findings, in static and in browser mode. A
+  person has to recognise it. Every report ends with "Needs a human check",
+  listing what automation cannot decide.
 - The task-confidence score is a triage heuristic to help you prioritize, not a
   measurement of real-user success.
 
@@ -171,7 +187,8 @@ These are stated plainly because a tool that overclaims is worse than no tool.
 
 ## Requirements
 
-- Node.js **>= 18.17**
+- Node.js **>= 20** (the browser engine, playwright-core, requires it; on older
+  Node, npm skips it and browser audits are not available)
 - A Chromium-based browser (Chrome or Edge) for browser-backed audits; Malimbe
   can discover or provision one for you.
 
@@ -179,7 +196,7 @@ These are stated plainly because a tool that overclaims is worse than no tool.
 
 ## Status
 
-**Early access — v0.7.0 (beta).** The engine, gates, Skills, UIs, and reference
+**Early access — v0.8.0 (beta).** The engine, gates, Skills, UIs, and reference
 component are built and tested; the API may still evolve ahead of a 1.0 release.
 
 ## License

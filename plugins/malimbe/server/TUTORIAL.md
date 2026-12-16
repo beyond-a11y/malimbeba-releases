@@ -13,7 +13,7 @@ guarantee that a component is fully accessible.
 
 ### With an AI coding agent (MCP)
 
-1. Install Node.js 18.17 or newer.
+1. Install Node.js 20 or newer.
 2. Download the latest `.tgz` from the
    [Malimbe releases page](https://github.com/beyond-a11y/malimbeba-releases/releases).
 3. Install the downloaded tarball from your terminal:

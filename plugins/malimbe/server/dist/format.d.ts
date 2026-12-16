@@ -1,4 +1,4 @@
-import type { AuditResult, ComponentGuidance } from "./types.js";
+import type { AuditResult, ComponentGuidance, HumanCheck, ReviewItem } from "./types.js";
 /**
  * `reserve` raises the effective budget above CHARACTER_LIMIT for callers
  * that deliberately embedded a large, already-size-gated blob (e.g. a
@@ -25,13 +25,24 @@ export interface CrawlAggregate {
         title: string;
         count: number;
     }>;
+    /** Audited pages on which axe-core ran (browser mode). */
+    pagesWithAxe: number;
     /** BLOCKED: critical defects found. INCOMPLETE: no criticals among the pages
      *  audited, but some or all pages could not be audited, so the crawl proves
-     *  nothing about them. PASS: every visited page was audited, none critical. */
+     *  nothing about them, or axe-core did not run on every audited page.
+     *  PASS: every visited page was audited with axe-core, none critical. */
     verdict: "PASS" | "BLOCKED" | "INCOMPLETE";
 }
 export declare function aggregateCrawl(pages: CrawlPage[], requested: number): CrawlAggregate;
 export declare function crawlToMarkdown(startUrl: string, pages: CrawlPage[], agg: CrawlAggregate): string;
+/**
+ * "Needs a human check": what the scan found on this page but cannot judge,
+ * then every WCAG criterion that applies and what a person must check. Shown
+ * in every report, so a clean automated result is never read as a pass.
+ */
+export declare function humanCheckMarkdown(review: readonly ReviewItem[] | undefined, checks: readonly HumanCheck[] | undefined): string;
+/** The human-check section for a crawl: every page's review items (named by page), then the criteria once. */
+export declare function crawlHumanCheckMarkdown(pages: CrawlPage[], checks: readonly HumanCheck[]): string;
 export declare function auditToMarkdown(result: AuditResult): string;
 import type { GateResult } from "./engine/gate.js";
 import type { ChecklistSection } from "./policy/policy.js";

@@ -10,20 +10,12 @@ Malimbe is honest about limits: automated checks are necessary but not sufficien
 
 | Where | How |
 |---|---|
-| VS Code (GitHub Copilot) | Add `npx -y malimbeba@0.7.0` as an MCP server (or use the install link on the [Malimbe page](https://beyond-a11y.github.io/malimbeba-releases/)) |
+| VS Code (GitHub Copilot) | Add `npx -y malimbeba@0.8.0` as an MCP server (or use the install link on the [Malimbe page](https://beyond-a11y.github.io/malimbeba-releases/)) |
 | Claude Code | `/plugin marketplace add beyond-a11y/malimbeba-releases` then `/plugin install malimbe@beyond-a11y` |
-| Claude Desktop | Download `malimbeba-0.7.0.mcpb` from [the 0.7.0 release](https://github.com/beyond-a11y/malimbeba-releases/releases/tag/v0.7.0) and double-click it |
-| Cursor and any other MCP client | `npx -y malimbeba@0.7.0` |
+| Claude Desktop | Download `malimbeba-0.8.0.mcpb` from [the 0.8.0 release](https://github.com/beyond-a11y/malimbeba-releases/releases/tag/v0.8.0) and double-click it |
+| Cursor and any other MCP client | `npx -y malimbeba@0.8.0` |
 
 Requires Node.js 20 or later. Browser-based audits use an installed Chrome or Edge.
-
-## Known issues in 0.7.0
-
-Fixed in the source and waiting for the next release:
-
-- `a11y_audit_url` returns an error in its default (markdown) format when a browser check finds a problem. Use `a11y_audit_axe`, or ask for `response_format: "json"`.
-- `a11y_audit_url` and `a11y_crawl_audit` do not run axe-core; they run Malimbe's own rules and browser checks. For an axe-core audit of a page, use `a11y_audit_axe`.
-- On Node.js 18, browser audits do not work.
 
 ## Trial and pricing
 

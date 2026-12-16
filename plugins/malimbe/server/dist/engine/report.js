@@ -1,4 +1,5 @@
 import { stackToMarkdown } from "./stack.js";
+import { humanCheckMarkdown } from "../format.js";
 /** Rules whose failure typically prevents a task outright, not merely degrades it. */
 const TASK_BLOCKING = new Set([
     "button-name", "link-name", "input-button-name", "label", "form-field-multiple-labels",
@@ -308,6 +309,8 @@ export function buildReport(run) {
         patternGaps: run.patternGaps,
         confidence: rateConfidence(run.violations, run.patternGaps),
         ...(run.stack ? { stack: run.stack } : {}),
+        ...(run.review ? { review: run.review } : {}),
+        ...(run.humanChecks ? { humanChecks: run.humanChecks } : {}),
     };
 }
 function originText(origins) {
@@ -329,7 +332,8 @@ export function reportToMarkdown(r) {
         `Serious ${t.bySeverity.serious} (${t.instancesBySeverity.serious}) · ` +
         `Moderate ${t.bySeverity.moderate} (${t.instancesBySeverity.moderate}) · ` +
         `Minor ${t.bySeverity.minor} (${t.instancesBySeverity.minor})` +
-        (r.scope === "internal" ? `\n- Source-pattern gaps: **${t.patternGaps}**` : "");
+        (r.scope === "internal" ? `\n- Source-pattern gaps: **${t.patternGaps}**` : "") +
+        (r.review?.length ? `\n- **${r.review.length}** item(s) need a human check (see "Needs a human check" at the end): not counted as passes` : "");
     const conf = `\n\n## Task confidence: ${BAND_MARK[r.confidence.band]} ${r.confidence.band} (score ${r.confidence.score})\n` +
         `${r.confidence.rationale}\n` +
         (r.confidence.blockers.length
@@ -378,5 +382,6 @@ export function reportToMarkdown(r) {
         : "";
     const foot = "\n\n---\n_Automated results only. A clean scan is necessary, not sufficient: keyboard interaction flows, screen-reader output, and cognitive clarity require manual review._";
     const stack = r.stack ? `\n\n${stackToMarkdown(r.stack)}` : "";
-    return head + conf + executive + stack + sev + crit + componentReviews + componentSummaries + gaps + foot;
+    const human = humanCheckMarkdown(r.review, r.humanChecks);
+    return head + conf + executive + stack + sev + crit + componentReviews + componentSummaries + gaps + (human ? `\n\n${human}` : "") + foot;
 }

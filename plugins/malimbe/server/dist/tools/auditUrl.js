@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { obtainHtml } from "../engine/fetch.js";
+import { obtainHtml, addRenderedResults } from "../engine/fetch.js";
 import { auditHtml } from "../engine/audit.js";
 import { urlAuditToMarkdown } from "../format.js";
 import { RULES } from "../rules/wcag-rules.js";
@@ -20,16 +20,16 @@ const InputSchema = z
 export function registerAuditUrlTool(server) {
     server.registerTool("a11y_audit_url", {
         title: "Audit a live URL for accessibility",
-        description: `Fetch a URL and audit its delivered HTML against the WCAG ruleset — no need to paste markup. Runs entirely inside the agent's session.
+        description: `Audit a URL against WCAG 2.2 Level A and AA — no need to paste markup. Runs entirely inside the agent's session.
 
-Scope: with render='browser' (or 'auto' when a browser is available) this audits the JAVASCRIPT-RENDERED DOM including shadow DOM, and adds runtime-only checks (computed contrast, focus indicators, target size). With render='static' it reads only the server-delivered HTML — accurate for SSR/static pages, partial for client-only SPAs and blind to web components. The response always names the renderMode actually used. It is static analysis (see a11y_audit_html for the same caveats).
+Scope: with render='browser' (or 'auto' when a browser is available) the page is rendered in a headless browser (JavaScript-built content and shadow DOM included) and audited by axe-core with the same rules as a11y_audit_axe, by Malimbe's own static rules (a defect both find is reported once, by axe), and by runtime-only checks (computed text contrast, focus indicators, 2.5.8 target size; 1.4.11 non-text contrast for form-field and custom checkbox/radio boundaries, focus indicators and icon-only controls measured from screenshots, and selected states compared with an unselected neighbour; 1.4.10 reflow at 320 CSS px wide, or 256 CSS px tall for pages laid out to scroll horizontally). Nothing on the page is clicked. Every report ends with "Needs a human check": what the scan found but a person must pass or fail, and the WCAG criteria that apply to the page; in static mode it also says axe-core and the rendered checks did not run. With render='static' it reads only the server-delivered HTML with Malimbe's static rules: no axe-core, partial for client-only SPAs and blind to web components. The response always names the renderMode and the engines actually used. A clean result is necessary, not sufficient.
 
 Args:
   - url (string): the http(s) page to audit.
   - rule_ids (string[], optional): restrict to specific rules.
   - response_format ('markdown'|'json'): default 'markdown'.
 
-Returns (json): { url, finalUrl, status, ok, renderMode, degradedReason?, error?, result?: { summary, findings } }.`,
+Returns (json): { url, finalUrl, status, ok, renderMode, degradedReason?, error?, result?: { summary, findings, axe?: { version, rulesRun, incomplete }, review, humanChecks, facts } }. axe is absent when axe-core did not run. review and humanChecks are never counted as passes.`,
         inputSchema: InputSchema.shape,
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     }, async (args) => {
@@ -42,14 +42,7 @@ Returns (json): { url, finalUrl, status, ok, renderMode, degradedReason?, error?
                 structuredContent: payload,
             };
         }
-        const result = auditHtml(fetched.html, rule_ids);
-        if (fetched.runtime.length) {
-            result.findings = result.findings.concat(fetched.runtime);
-            result.summary.total = result.findings.length;
-            for (const rf of fetched.runtime)
-                result.summary.byImpact[rf.impact]++;
-            result.summary.passed = result.summary.total === 0;
-        }
+        const result = addRenderedResults(auditHtml(fetched.html, rule_ids), fetched, true, rule_ids);
         const payload = {
             url, finalUrl: fetched.finalUrl, status: fetched.status, ok: true,
             renderMode: fetched.mode,

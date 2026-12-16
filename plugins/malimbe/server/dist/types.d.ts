@@ -26,6 +26,44 @@ export interface Finding {
     snippet: string;
     detail: string;
 }
+/**
+ * Something on the page a person has to judge: the scan found it but cannot
+ * decide pass or fail from code (owner rule: items that need a human eye are
+ * marked as such in every report, never dropped or counted as passes).
+ */
+export interface ReviewItem {
+    ruleId: string;
+    /** WCAG success criterion, e.g. "1.4.11". */
+    criterion: string;
+    title: string;
+    /** "document" for a page-level item. */
+    selector: string;
+    snippet: string;
+    /** What the scan found. */
+    detail: string;
+    /** What the person has to look at to decide. */
+    check: string;
+}
+/** What a rendered page contains, so the human-check list names only criteria that apply. */
+export interface PageFacts {
+    /** False when no browser rendered the page: the rendered checks did not run. */
+    rendered: boolean;
+    media: boolean;
+    forms: boolean;
+    passwordField: boolean;
+    /** Images and other graphics that may carry meaning (not inside controls). */
+    graphics: number;
+}
+/** A WCAG criterion this scan cannot fully decide, and what a person must check. */
+export interface HumanCheck {
+    criterion: string;
+    name: string;
+    level: WcagLevel;
+    /** What this scan (or another Malimbe tool) checked automatically, if anything. */
+    automated: string;
+    /** What a person must check. */
+    check: string;
+}
 export interface AuditSummary {
     total: number;
     byImpact: Record<Impact, number>;
@@ -35,6 +73,18 @@ export interface AuditSummary {
 export interface AuditResult {
     summary: AuditSummary;
     findings: Finding[];
+    /** Items on this page a person has to judge. */
+    review?: ReviewItem[];
+    /** Criteria this scan cannot fully decide, for this page. */
+    humanChecks?: HumanCheck[];
+    /** What the rendered page contains (browser mode), used to pick the human checks. */
+    facts?: PageFacts;
+    /** axe-core run on the rendered page (browser mode): version, rules run, rules it could not decide. */
+    axe?: {
+        version?: string;
+        rulesRun: number;
+        incomplete: number;
+    };
 }
 /** Keyboard interaction contract for a component pattern. */
 export interface KeyboardInteraction {

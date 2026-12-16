@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { auditHtml } from "../engine/audit.js";
 import { auditToMarkdown } from "../format.js";
+import { RENDERED_CHECKS_NOT_RUN } from "../engine/fetch.js";
+import { humanChecksFor } from "../rules/wcagCoverage.js";
 import { RULES } from "../rules/wcag-rules.js";
 const InputSchema = z
     .object({
@@ -30,7 +32,7 @@ Args:
   - rule_ids (string[], optional): restrict to specific rules; omit to run all.
   - response_format ('markdown' | 'json'): default 'markdown'.
 
-Returns (json): { summary: { total, byImpact, rulesChecked, passed }, findings: [{ ruleId, title, wcag, level, impact, selector, snippet, detail, fix }] }.
+Returns (json): { summary: { total, byImpact, rulesChecked, passed }, findings: [{ ruleId, title, wcag, level, impact, selector, snippet, detail, fix }], review: [{ ruleId, criterion, title, selector, snippet, detail, check }], humanChecks: [{ criterion, name, level, automated, check }] }. review and humanChecks are what a person must pass or fail: they are never counted as passes.
 
 Scope: this is static analysis. It catches missing names, labels, roles, structure, and inline-color contrast, but cannot see computed styles, runtime state, or actual screen-reader output. A clean result is necessary, not sufficient.`,
         inputSchema: InputSchema.shape,
@@ -42,7 +44,9 @@ Scope: this is static analysis. It catches missing names, labels, roles, structu
         },
     }, async (args) => {
         const { html, rule_ids, response_format } = InputSchema.parse(args);
-        const result = auditHtml(html, rule_ids);
+        // Static analysis: say the rendered checks did not run, and list every
+        // criterion a person must check (what the page contains is unknown).
+        const result = { ...auditHtml(html, rule_ids), review: [RENDERED_CHECKS_NOT_RUN], humanChecks: humanChecksFor(undefined) };
         const structured = result;
         if (response_format === "json") {
             return {

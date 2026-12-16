@@ -218,29 +218,12 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
   }
 });
 import { CATALOG, CATALOG_INDEX, catalogLabel } from "./generated/rules/catalog.js";
+import { suggestComponent } from "./generated/rules/resolveComponent.js";
 import { buildPrompt as buildAccessiblePrompt, buildHandoffSpec, MAX_INLINE_IMAGE_DATA_URI_LENGTH } from "./generated/rules/promptBuilder.js";
 import { buildAuditPrompt, classifyAuditTarget } from "./generated/rules/auditPromptBuilder.js";
 
 (function(){
 var $=function(i){return document.getElementById(i);};
-var MAP=[
- [["autocomplete","typeahead","type ahead","search and pick","searchable","search select","predictive","suggest"],"combobox"],
- [["country picker","country select"],"combobox"],
- [["dropdown","drop down","select box","picker"],"listbox"],
- [["modal","dialog","popup","pop up","overlay","lightbox","confirm box","confirmation"],"dialog"],
- [["kebab","hamburger","context menu","actions menu","overflow menu","menu button","three dot"],"menu button"],
- [["tabs","tabbed","tab bar","tab panel"],"tabs"],
- [["accordion","collapse","collapsible","expander","faq","disclosure","show more"],"accordion"],
- [["data grid","datagrid","spreadsheet","sortable table","editable table","table"],"grid"],
- [["tree grid","treegrid","nested table","hierarchical table"],"tree grid"],
- [["tree","file explorer","folder view","nested list","hierarchy"],"tree view"],
- [["date picker","datepicker","calendar","choose a date","pick a date"],"date picker"],
- [["tooltip","hint","info bubble","help bubble","hover text"],"tooltip"],
- [["radio","radio group","choose one option"],"radio"],
- [["checkbox","check box","tick box","opt in"],"checkbox"],
- [["text field","text input","input field","form field","search box","email field","text box"],"text input"],
- [["link","anchor"],"link"],[["button","cta","submit"],"button"],
- [["design system","component library","set of components","whole library"],"design system"]];
 // Plain-language "what is this" explainer, guided-mode-only UX copy (not
 // accessibility policy data, so it stays local rather than living in
 // catalog.ts alongside the tier/label/contract facts).
@@ -274,9 +257,7 @@ $("ds-image").addEventListener("change", function () {
   };
   reader.readAsDataURL(file);
 });
-function detect(t){t=(t||"").toLowerCase();if(!t.trim())return null;
- for(var i=0;i<MAP.length;i++)for(var j=0;j<MAP[i][0].length;j++)if(t.indexOf(MAP[i][0][j])!==-1)return MAP[i][1];
- return null;}
+function detect(t){return suggestComponent(t||"")||null;}
 function kind(t){return classifyAuditTarget(t);}
 // Figma/XD links and screenshot filenames are design-file sources, not rendered artifacts — kept distinct from deployed/package/ci-build provenance.
 function designSource(){

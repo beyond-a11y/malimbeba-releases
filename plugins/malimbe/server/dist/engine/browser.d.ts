@@ -22,6 +22,8 @@ export interface BrowserResolution {
     detail: string;
     candidatesTried?: string[];
 }
+/** Why this Node version cannot run browser audits, or undefined when it can. */
+export declare function nodeTooOldReason(version?: string): string | undefined;
 /**
  * Resolve a usable browser via the layered fallback.
  * @param opts.autoInstall default true unless A11Y_AUTO_INSTALL=0. Set false to

@@ -23,6 +23,8 @@ export function registerAxeAuditTool(server) {
 
 Also checks document structure — heading hierarchy (no skipped levels, no empty headings, covers role="heading"/aria-level custom headings too) and landmark regions (exactly one main, no duplicate/unlabeled landmarks, page has an h1, all content inside a landmark). These are axe-core rules tagged "best-practice" rather than a specific WCAG success criterion, so they're reported without a WCAG citation — real findings, just not ones a specific SC number backs.
 
+Also runs Malimbe's rendered checks, which axe does not do: WCAG 1.4.10 reflow (320 CSS px wide, or 256 CSS px tall for content laid out to scroll horizontally), 1.4.11 non-text contrast (form-field and custom checkbox/radio boundaries, focus indicators and icon-only controls measured from screenshots, selected states compared with an unselected neighbour) and 2.4.7 focus visible. Nothing on the page is clicked.
+
 Report includes: scan metadata, violation totals (types and element instances), a breakdown BY SEVERITY (critical/serious/moderate/minor), a breakdown BY WCAG SUCCESS CRITERION, and a task-confidence rating estimating whether a user can navigate the page and complete basic tasks.
 
 External vs internal:
@@ -36,7 +38,7 @@ Args:
 
 Also reports what the page is built on (CMS, framework, component libraries, overlays, third-party scripts) with evidence, and where each fix has to happen. When a failing element sits inside a detected widget or platform control, its rule entries carry an origin.
 
-Returns (json): { url, scope, standard, engine, scannedAt, totals, bySeverity, byCriterion, patternGaps, confidence: { band, score, rationale, blockers, basis }, stack: { detections, unknowns } }.`,
+Returns (json): { url, scope, standard, engine, scannedAt, totals, bySeverity, byCriterion, patternGaps, confidence: { band, score, rationale, blockers, basis }, stack: { detections, unknowns }, review: [{ ruleId, criterion, title, selector, snippet, detail, check }], humanChecks: [{ criterion, name, level, automated, check }] }. The report ends with "Needs a human check": review items found on the page and the WCAG criteria a person must still pass or fail; they are never counted as passes.`,
         inputSchema: InputSchema.shape,
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     }, async (args) => {

@@ -72,6 +72,14 @@ async function autoInstall() {
     }
     return playwrightManaged();
 }
+/** Playwright exits the whole process on an older Node, so never import it there. */
+const MIN_BROWSER_NODE_MAJOR = 20;
+/** Why this Node version cannot run browser audits, or undefined when it can. */
+export function nodeTooOldReason(version = process.versions.node) {
+    if (Number(version.split(".")[0]) >= MIN_BROWSER_NODE_MAJOR)
+        return undefined;
+    return `Browser audits need Node.js ${MIN_BROWSER_NODE_MAJOR} or later; this is ${version}. Static (non-browser) audits still work.`;
+}
 const SETUP_HELP = "No usable browser found. Options: (a) install Chrome or Edge; " +
     "(b) run `npx playwright install chromium`; " +
     "(c) set A11Y_BROWSER_CHANNEL=chrome (or msedge) to reuse an installed browser; " +
@@ -82,6 +90,10 @@ const SETUP_HELP = "No usable browser found. Options: (a) install Chrome or Edge
  *   report readiness WITHOUT triggering a download (used by the check tool).
  */
 export async function resolveBrowser(opts = {}) {
+    // 0. Playwright itself needs a newer Node than this one.
+    const tooOld = nodeTooOldReason();
+    if (tooOld)
+        return { usable: false, method: "none", detail: tooOld };
     // 1. Explicit binary.
     for (const p of envList("A11Y_BROWSER_PATH")) {
         if (existsSync(p))
@@ -113,7 +125,12 @@ export async function resolveBrowser(opts = {}) {
 }
 /** Launch options for Playwright derived from a resolution. */
 export function launchOptionsFrom(res) {
-    const opts = { args: ["--no-sandbox", "--disable-dev-shm-usage"] };
+    // Chrome asks accounts.google.com for sign-in state at launch; point that at a closed local port.
+    // An installed Chrome still makes other background requests (clock, updates). They are not blocked
+    // here: the same Google hosts serve fonts and scripts to the pages being audited.
+    const opts = {
+        args: ["--no-sandbox", "--disable-dev-shm-usage", "--gaia-url=http://127.0.0.1:9/"],
+    };
     if (res.executablePath)
         opts["executablePath"] = res.executablePath;
     else if (res.channel)

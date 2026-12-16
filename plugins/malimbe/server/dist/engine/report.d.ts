@@ -1,5 +1,6 @@
 import type { AxeRunResult, AxeViolation, PatternGap } from "./axe.js";
 import { type StackReport } from "./stack.js";
+import type { HumanCheck, ReviewItem } from "../types.js";
 export type Severity = "critical" | "serious" | "moderate" | "minor";
 export interface CriterionRow {
     criterion: string;
@@ -71,6 +72,10 @@ export interface AuditReport {
     confidence: Confidence;
     /** What the page is built on and where fixes have to happen. */
     stack?: StackReport;
+    /** What the rendered checks found but a person has to judge. */
+    review?: ReviewItem[];
+    /** WCAG criteria a person must still check on this page. */
+    humanChecks?: HumanCheck[];
 }
 /**
  * Confidence that a user relying on assistive technology can navigate the page

@@ -62,8 +62,8 @@ const SETUP_OBSERVER_SCRIPT = `(() => {
   const desc = (el) => {
     const t = el.tagName.toLowerCase();
     const id = el.id ? '#' + el.id : '';
-    const cls = !id ? (el.getAttribute('class') || '').trim().split(/\s+/)[0] : '';
-    const text = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    const cls = !id ? (el.getAttribute('class') || '').trim().split(/\\s+/)[0] : '';
+    const text = (el.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 60);
     return t + id + (cls ? '.' + cls : '') + (text ? ' "' + text + '"' : '');
   };
 

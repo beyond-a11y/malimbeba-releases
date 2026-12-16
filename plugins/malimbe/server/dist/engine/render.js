@@ -1,182 +1,10 @@
-import { resolveBrowser, launchOptionsFrom } from "./browser.js";
+import { resolveBrowser, launchOptionsFrom, nodeTooOldReason } from "./browser.js";
 import { assertRedirectChainAllowed, isBlockedHost } from "./ssrfGuard.js";
+import { withTimeout } from "./timeout.js";
+import { runRuntimeChecks } from "./runtimeChecks.js";
+import { runAxeForRender } from "./axeFindings.js";
+export { withTimeout };
 import { collectStackEvidence } from "./stack.js";
-/**
- * In-page script. Runs inside the browser context, so it has computed styles,
- * layout geometry, and shadow roots — none of which survive a static fetch.
- * Returns the flattened markup plus runtime-only findings.
- */
-const EXTRACT = `(() => {
-  const FOCUS_SEL = 'a[href],button,input,select,textarea,[tabindex]';
-  const findings = [];
-  const add = (impact, ruleId, title, wcag, el, detail, fix) => {
-    const attrs = Array.from(el.attributes || []).map(a => a.value ? a.name + '="' + a.value.slice(0,40) + '"' : a.name).join(' ');
-    findings.push({
-      ruleId, title, wcag, level: 'AA', impact,
-      selector: el.tagName.toLowerCase(),
-      snippet: '<' + el.tagName.toLowerCase() + (attrs ? ' ' + attrs : '') + '>',
-      detail, fix
-    });
-  };
-  const lum = (c) => {
-    const m = String(c).match(/[\\d.]+/g);
-    if (!m || m.length < 3) return null;
-    if (m.length > 3 && parseFloat(m[3]) === 0) return null;
-    const f = m.slice(0,3).map(v => { const s = v/255; return s <= 0.03928 ? s/12.92 : Math.pow((s+0.055)/1.055, 2.4); });
-    return 0.2126*f[0] + 0.7152*f[1] + 0.0722*f[2];
-  };
-  const effBg = (el) => {
-    let n = el;
-    while (n && n.nodeType === 1) {
-      const b = getComputedStyle(n).backgroundColor;
-      if (b && !/rgba\\(0, 0, 0, 0\\)|transparent/.test(b)) return b;
-      n = n.parentElement || (n.getRootNode() && n.getRootNode().host);
-    }
-    return 'rgb(255,255,255)';
-  };
-
-  // Walk every element, descending into shadow roots.
-  const all = [];
-  (function walk(root) {
-    root.querySelectorAll('*').forEach(e => { all.push(e); if (e.shadowRoot) walk(e.shadowRoot); });
-  })(document);
-
-  // Measure every target BEFORE the focus check below runs: el.focus() scrolls
-  // the page, and getBoundingClientRect() is viewport-relative, so boxes taken
-  // during that loop would sit at different scroll offsets and appear to
-  // overlap. Per-line boxes are kept because a link wrapped over two lines has
-  // a bounding box spanning everything between its fragments.
-  // A closed menu often hides its items with opacity:0 on an ancestor; those
-  // items are laid out but can't be seen or hit, so they are not targets.
-  const transparent = (el) => {
-    for (let n = el; n && n.nodeType === 1; n = n.parentElement || (n.getRootNode() && n.getRootNode().host)) {
-      if (getComputedStyle(n).opacity === '0') return true;
-    }
-    return false;
-  };
-  const targets = [];
-  for (const el of all) {
-    if (!el.matches || !el.matches(FOCUS_SEL) || el.hasAttribute('disabled')) continue;
-    let s; try { s = getComputedStyle(el); } catch { continue; }
-    if (s.display === 'none' || s.visibility === 'hidden' || transparent(el)) continue;
-    const r = el.getBoundingClientRect();
-    if (!(r.width > 0 && r.height > 0)) continue;
-    // Visually-hidden pattern (a 1×1 clipped skip link) or placed off-screen:
-    // nothing a pointer user can see or hit until it takes focus.
-    if ((r.width <= 1 && r.height <= 1) || r.right <= 0 || r.bottom <= 0) continue;
-    const boxes = Array.from(el.getClientRects()).filter(b => b.width > 0 && b.height > 0);
-    targets.push({ el, r, boxes: boxes.length ? boxes : [r] });
-  }
-
-  for (const el of all) {
-    let cs; try { cs = getComputedStyle(el); } catch { continue; }
-    if (cs.display === 'none' || cs.visibility === 'hidden') continue;
-
-    // Contrast — only meaningful with real computed colors.
-    const ownText = Array.from(el.childNodes).some(n => n.nodeType === 3 && n.textContent.trim());
-    if (ownText) {
-      const fg = lum(cs.color), bg = lum(effBg(el));
-      if (fg !== null && bg !== null) {
-        const hi = Math.max(fg,bg), lo = Math.min(fg,bg);
-        const ratio = (hi + 0.05) / (lo + 0.05);
-        const size = parseFloat(cs.fontSize) || 16;
-        const bold = (parseInt(cs.fontWeight,10) || 400) >= 700;
-        const min = (size >= 24 || (size >= 18.66 && bold)) ? 3 : 4.5;
-        if (ratio < min) add('serious','contrast-computed','Text must meet minimum contrast','1.4.3',el,
-          'Computed contrast ' + ratio.toFixed(2) + ':1 is below the ' + min + ':1 minimum.',
-          'Adjust the foreground or background colour, ideally in design tokens.');
-      }
-    }
-
-    // Focus indicator — requires layout. An element collapsed to 0×0 (a closed
-    // dropdown/disclosure panel's children, typically) isn't caught by the
-    // display/visibility check above, but it isn't reachable or visible to a
-    // real user either — skip it, same as display:none.
-    if (el.matches && el.matches(FOCUS_SEL) && !el.hasAttribute('disabled')) {
-      const r = el.getBoundingClientRect();
-      const hasLayout = r.width > 0 && r.height > 0;
-      if (hasLayout) {
-        try {
-          const prev = document.activeElement;
-          el.focus();
-          const f = getComputedStyle(el);
-          const noOutline = f.outlineStyle === 'none' || parseFloat(f.outlineWidth) === 0;
-          const noShadow = !f.boxShadow || f.boxShadow === 'none';
-          if (noOutline && noShadow) add('serious','focus-visible-computed','Focus indicator must be visible','2.4.7',el,
-            'No visible focus indicator when focused (no outline and no box-shadow).',
-            'Provide a :focus-visible outline or ring with at least 3:1 contrast.');
-          if (prev && prev.focus) prev.focus();
-        } catch {}
-      }
-    }
-  }
-
-  // Target size (WCAG 2.5.8). An undersized target is reported only when
-  // neither of the two exceptions that geometry can test applies:
-  // - Inline: the target sits in a block of non-target text, so its size is
-  //   set by the line height (a link in a sentence).
-  // - Spacing: a 24px-diameter circle centred on the target meets no other
-  //   target, and no other undersized target's circle.
-  // The equivalent, user-agent-control and essential exceptions need human
-  // judgment and are not applied.
-  const small = (t) => t.r.width < 24 || t.r.height < 24;
-  const inSentence = (el) => {
-    if (getComputedStyle(el).display !== 'inline') return false;
-    let b = el.parentElement;
-    while (b && getComputedStyle(b).display === 'inline') b = b.parentElement;
-    if (!b) return false;
-    const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
-    let n;
-    while ((n = w.nextNode())) {
-      if (!n.textContent.trim()) continue;
-      const t = n.parentElement && n.parentElement.closest(FOCUS_SEL);
-      if (t && b.contains(t)) continue;
-      return true;
-    }
-    return false;
-  };
-  for (const a of targets) {
-    if (!small(a) || inSentence(a.el)) continue;
-    const cx = a.r.left + a.r.width / 2, cy = a.r.top + a.r.height / 2;
-    let near = null;
-    for (const b of targets) {
-      if (b === a || b.el.contains(a.el) || a.el.contains(b.el)) continue;
-      const hitsRect = b.boxes.some(q => Math.hypot(
-        Math.max(q.left - cx, 0, cx - q.right), Math.max(q.top - cy, 0, cy - q.bottom)) < 12);
-      const hitsCircle = small(b) &&
-        Math.hypot(cx - (b.r.left + b.r.width / 2), cy - (b.r.top + b.r.height / 2)) < 24;
-      if (hitsRect || hitsCircle) { near = b; break; }
-    }
-    // One decimal, so a 23.9px side is never printed as "24 (below 24)".
-    if (!near) continue;
-    const px = (v) => String(Math.floor(v * 10) / 10);
-    const cls = String(near.el.getAttribute('class') || '').trim().split(' ')[0];
-    add('moderate','target-size','Interactive target is too small','2.5.8',a.el,
-      'Rendered target is ' + px(a.r.width) + '×' + px(a.r.height) +
-        'px (below 24×24), and a 24px circle centred on it overlaps the neighbouring <' +
-        near.el.tagName.toLowerCase() + (cls ? ' class="' + cls.slice(0, 30) + '"' : '') + '> target.',
-      'Increase the hit area to at least 24×24 CSS pixels (padding counts), or space it so no other target is within that circle.');
-  }
-
-  // Serialize the flattened tree so shadow content is auditable by static rules.
-  const flatten = (node) => {
-    if (node.nodeType === 3) return node.textContent;
-    if (node.nodeType !== 1) return '';
-    const tag = node.tagName.toLowerCase();
-    if (tag === 'script' || tag === 'noscript') return '';
-    const attrs = Array.from(node.attributes).map(a => ' ' + a.name + '="' + String(a.value).replace(/"/g,'&quot;') + '"').join('');
-    const VOID = ['img','input','br','hr','meta','link','source','area','base','col','embed','track','wbr'];
-    if (VOID.includes(tag)) return '<' + tag + attrs + '>';
-    let inner = '';
-    if (node.shadowRoot) inner += Array.from(node.shadowRoot.childNodes).map(flatten).join('');
-    inner += Array.from(node.childNodes).map(flatten).join('');
-    return '<' + tag + attrs + '>' + inner + '</' + tag + '>';
-  };
-
-  const html = '<html lang="' + (document.documentElement.getAttribute('lang') || '') + '">' +
-    flatten(document.body) + '</html>';
-  return { html, findings };
-})()`;
 const LAUNCH_TIMEOUT_MS = 15_000;
 const OP_TIMEOUT_MS = 15_000;
 const LOAD_GRACE_MS = 15_000;
@@ -224,19 +52,6 @@ export function offSiteHost(requested, landed) {
     }
 }
 const CLOSE_TIMEOUT_MS = 5_000;
-/** Reject if a promise doesn't settle in time, so no browser step hangs unbounded. */
-export async function withTimeout(p, ms, label) {
-    let timer;
-    const timeout = new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
-    });
-    try {
-        return await Promise.race([p, timeout]);
-    }
-    finally {
-        clearTimeout(timer);
-    }
-}
 /**
  * Abort any request the page makes to a blocked host — the initial
  * navigation URL and sub-resources (an <img src>, a fetch() the page's own
@@ -285,6 +100,8 @@ async function getBrowser() {
     return launching;
 }
 async function launchBrowser() {
+    if (nodeTooOldReason())
+        return null;
     try {
         // Optional dependency — absent installs simply fall back to static mode.
         const pw = await import("playwright-core");
@@ -336,7 +153,7 @@ export async function renderPage(url, timeoutMs = 20000) {
             mode: "static",
             html: "",
             runtimeFindings: [],
-            degradedReason: "No headless browser available. Install playwright-core and a Chromium build, or set A11Y_BROWSER_PATH to an existing Chrome/Edge binary.",
+            degradedReason: nodeTooOldReason() ?? "No headless browser available. Install playwright-core and a Chromium build, or set A11Y_BROWSER_PATH to an existing Chrome/Edge binary.",
         };
     }
     let page = null;
@@ -345,11 +162,16 @@ export async function renderPage(url, timeoutMs = 20000) {
         await guardPage(page);
         await page.setViewportSize({ width: 1280, height: 900 });
         const response = await navigate(page, url, timeoutMs);
-        // Stack evidence first: EXTRACT moves focus around, which some widgets react to.
+        // Stack evidence first: the rendered checks move focus around, which some widgets react to.
         const stackEvidence = await withTimeout(collectStackEvidence(page, url, response ? response.headers() : null), OP_TIMEOUT_MS, "stack evidence");
-        const out = (await withTimeout(page.evaluate(EXTRACT), OP_TIMEOUT_MS, "evaluate"));
+        // axe-core next, on the page as loaded: the rendered checks after it move
+        // focus, and the reflow check resizes the viewport.
+        const axe = await runAxeForRender(page);
+        const out = await runRuntimeChecks(page);
         return {
-            mode: "browser", html: out.html, runtimeFindings: out.findings ?? [], stackEvidence,
+            mode: "browser", html: out.html, runtimeFindings: out.findings, stackEvidence,
+            review: axe.review ? [axe.review, ...out.reviews] : out.reviews, facts: out.facts,
+            axeFindings: axe.findings, ...(axe.axe ? { axe: axe.axe } : {}),
             status: response ? response.status() : 200, finalUrl: page.url() || url,
         };
     }
@@ -384,7 +206,7 @@ export async function renderPageRaw(url, timeoutMs = 25000, opts = {}) {
         return {
             ok: false,
             page: null,
-            error: "No headless browser available. Install playwright-core plus a Chromium build (npx playwright install chromium), or set A11Y_BROWSER_PATH to an existing Chrome/Edge binary.",
+            error: nodeTooOldReason() ?? "No headless browser available. Install playwright-core plus a Chromium build (npx playwright install chromium), or set A11Y_BROWSER_PATH to an existing Chrome/Edge binary.",
             close: async () => { },
         };
     }

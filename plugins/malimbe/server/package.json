@@ -1,7 +1,7 @@
 {
   "name": "malimbeba",
-  "version": "0.7.0",
-  "description": "Malimbe by Beyond-A11y — build accessible components and audit live sites, repos, and unhosted code against WCAG 2.2 Level A and AA, right inside your agentic coding tool.",
+  "version": "0.8.0",
+  "description": "Malimbe by Beyond-A11y — build accessible components and audit live sites and unhosted code against WCAG 2.2 Level A and AA, right inside your agentic coding tool.",
   "type": "module",
   "bin": {
     "malimbeba": "dist/index.js",
@@ -55,7 +55,7 @@
     "playwright-core": "^1.61.1"
   },
   "engines": {
-    "node": ">=18.17"
+    "node": ">=20"
   },
   "files": [
     "AGENTS.md",
@@ -88,7 +88,7 @@
     "url": "git+https://github.com/beyond-a11y/malimbeba-releases.git"
   },
   "author": "Beyond-A11y (https://beyond-a11y.com)",
-  "homepage": "https://beyond-a11y.com",
+  "homepage": "https://www.beyond-a11y.com/product-page/malimbe-by-beyond-a11y",
   "publishConfig": {
     "access": "public"
   },

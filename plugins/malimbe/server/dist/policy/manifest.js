@@ -110,6 +110,8 @@ export function summarize(m, now = new Date(), root = process.cwd()) {
             untiered.push(c.name);
         if (c.status === "blocked")
             blockers.push(`${c.name}: gate BLOCKED`);
+        if (c.status === "unknown")
+            blockers.push(`${c.name}: not assessed (no verified pass recorded)`);
         if ((c.criticalDefects ?? 0) > 0)
             blockers.push(`${c.name}: ${c.criticalDefects} critical defect(s) open`);
         if (c.status === "pass") {

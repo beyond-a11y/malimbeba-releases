@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CATALOG } from "../rules/catalog.js";
 import { buildHandoffSpec, MAX_INLINE_IMAGE_DATA_URI_LENGTH } from "../rules/promptBuilder.js";
+import { inferComponentFromTask, resolveComponentName } from "../rules/resolveComponent.js";
 import { clamp } from "../format.js";
 const InputSchema = z
     .object({
@@ -68,12 +69,15 @@ Returns: a single markdown document string. This is NOT a release verdict — it
                 content: [{ type: "text", text: "Provide either `task` (min 3 chars) or `component`." }],
             };
         }
+        const component = v.component
+            ? resolveComponentName(v.component) ?? v.component
+            : inferComponentFromTask(v.task ?? "");
         const embeddedImage = v.design_system_image_data_uri && v.design_system_image_data_uri.length <= MAX_INLINE_IMAGE_DATA_URI_LENGTH
             ? v.design_system_image_data_uri
             : undefined;
         const spec = clamp(buildHandoffSpec({
             task: v.task,
-            component: v.component,
+            component,
             framework: v.framework,
             platform: v.platform,
             wcagLevel: v.wcag_level,

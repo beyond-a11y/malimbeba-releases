@@ -38,8 +38,8 @@ const EXTRACT_SCRIPT = `(() => {
   const desc = (el) => {
     const t = el.tagName.toLowerCase();
     const id = el.id ? '#' + el.id : '';
-    const cls = !id ? (el.getAttribute('class') || '').trim().split(/\s+/)[0] : '';
-    const text = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    const cls = !id ? (el.getAttribute('class') || '').trim().split(/\\s+/)[0] : '';
+    const text = (el.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 40);
     return t + id + (cls ? '.' + cls : '') + (text ? ' "' + text + '"' : '');
   };
   const raw = all.filter((el) => {

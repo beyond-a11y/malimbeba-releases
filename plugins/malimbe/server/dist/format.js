@@ -16,7 +16,7 @@ export function clamp(text, reserve = 0) {
 }
 export function urlAuditToMarkdown(url, finalUrl, result) {
     const head = `# Accessibility audit — ${url}` + (finalUrl && finalUrl !== url ? `\n(resolved to ${finalUrl})` : "");
-    return clamp(head + "\n\n" + auditToMarkdown(result));
+    return head + "\n\n" + auditToMarkdown(result);
 }
 export function aggregateCrawl(pages, requested) {
     const byImpact = { critical: 0, serious: 0, moderate: 0, minor: 0 };
@@ -25,12 +25,15 @@ export function aggregateCrawl(pages, requested) {
     let totalFindings = 0;
     let pagesAudited = 0;
     let pagesFailed = 0;
+    let pagesWithAxe = 0;
     for (const p of pages) {
         if (!p.ok || !p.result) {
             pagesFailed++;
             continue;
         }
         pagesAudited++;
+        if (p.result.axe)
+            pagesWithAxe++;
         let critHere = 0;
         for (const f of p.result.findings) {
             totalFindings++;
@@ -57,7 +60,8 @@ export function aggregateCrawl(pages, requested) {
         byImpact,
         pagesWithCritical,
         topRules,
-        verdict: byImpact.critical > 0 ? "BLOCKED" : pagesAudited === 0 || pagesFailed > 0 ? "INCOMPLETE" : "PASS",
+        pagesWithAxe,
+        verdict: byImpact.critical > 0 ? "BLOCKED" : pagesAudited === 0 || pagesFailed > 0 || pagesWithAxe < pagesAudited ? "INCOMPLETE" : "PASS",
     };
 }
 export function crawlToMarkdown(startUrl, pages, agg) {
@@ -66,12 +70,15 @@ export function crawlToMarkdown(startUrl, pages, agg) {
         : agg.verdict === "INCOMPLETE"
             ? agg.pagesAudited === 0
                 ? `## ⚠️ No pages could be audited — verdict INCOMPLETE, not a pass`
-                : `## ⚠️ No critical defects on the ${agg.pagesAudited} page(s) audited, but ${agg.pagesFailed} could not be audited — verdict INCOMPLETE`
+                : agg.pagesFailed > 0
+                    ? `## ⚠️ No critical defects on the ${agg.pagesAudited} page(s) audited, but ${agg.pagesFailed} could not be audited — verdict INCOMPLETE`
+                    : `## ⚠️ No critical defects found, but axe-core did not run on ${agg.pagesAudited - agg.pagesWithAxe} of ${agg.pagesAudited} page(s) — verdict INCOMPLETE`
             : `## ✅ No critical defects found across the crawl`;
     const summary = `# Crawl audit — ${startUrl}\n\n${verdictLine}\n\n` +
         `Audited **${agg.pagesAudited}** page(s) (requested up to ${agg.pagesRequested}` +
         `${agg.pagesFailed ? `, ${agg.pagesFailed} unreachable` : ""}). ` +
-        `**${agg.totalFindings}** total issue(s): ${agg.byImpact.critical} critical, ${agg.byImpact.serious} serious, ${agg.byImpact.moderate} moderate, ${agg.byImpact.minor} minor.`;
+        `**${agg.totalFindings}** total issue(s): ${agg.byImpact.critical} critical, ${agg.byImpact.serious} serious, ${agg.byImpact.moderate} moderate, ${agg.byImpact.minor} minor. ` +
+        `axe-core (WCAG 2.2 A and AA) ran on ${agg.pagesWithAxe} of ${agg.pagesAudited} audited page(s); every page also had Malimbe's own rules${agg.pagesWithAxe ? " and rendered checks" : ""}.`;
     const topRules = agg.topRules.length
         ? "\n\n**Most common issues:**\n" +
             agg.topRules.map((r) => `- ${r.title} (\`${r.ruleId}\`) — ${r.count}×`).join("\n")
@@ -92,21 +99,80 @@ export function crawlToMarkdown(startUrl, pages, agg) {
             .join("\n");
     return clamp(summary + topRules + critPages + perPage);
 }
+/** Review items shown in markdown; the rest are counted (JSON carries all). */
+const REVIEW_SHOWN_MAX = 30;
+/** Budget for the human-check section, on top of the findings' own budget. */
+const HUMAN_SECTION_LIMIT = 14000;
+/**
+ * "Needs a human check": what the scan found on this page but cannot judge,
+ * then every WCAG criterion that applies and what a person must check. Shown
+ * in every report, so a clean automated result is never read as a pass.
+ */
+export function humanCheckMarkdown(review, checks) {
+    const items = review ?? [];
+    const crit = checks ?? [];
+    if (!items.length && !crit.length)
+        return "";
+    const parts = ["## Needs a human check", "", "A person has to pass or fail these. Automated checks cannot decide them, so they are not counted as passes."];
+    if (items.length) {
+        parts.push("", `### Found on this page (${items.length})`);
+        for (const r of items.slice(0, REVIEW_SHOWN_MAX)) {
+            parts.push(`- **[${r.criterion}] ${r.title}**${r.snippet ? ` — \`${r.snippet}\`` : ""}`, `  - Found: ${r.detail}`, `  - Check: ${r.check}`);
+        }
+        if (items.length > REVIEW_SHOWN_MAX)
+            parts.push(`- … ${items.length - REVIEW_SHOWN_MAX} more (response_format "json" lists all).`);
+    }
+    if (crit.length) {
+        parts.push("", `### WCAG 2.2 A and AA criteria to check by hand (${crit.length} apply)`);
+        for (const c of crit)
+            parts.push(`- **${c.criterion} ${c.name}** (${c.level}): ${c.check}`);
+    }
+    const text = parts.join("\n");
+    return text.length > HUMAN_SECTION_LIMIT ? text.slice(0, HUMAN_SECTION_LIMIT) + "\n\n… (truncated; response_format \"json\" lists all)" : text;
+}
+/** The human-check section for a crawl: every page's review items (named by page), then the criteria once. */
+export function crawlHumanCheckMarkdown(pages, checks) {
+    const all = pages.flatMap((p) => (p.ok && p.result?.review ? p.result.review.map((r) => ({ ...r, title: `${r.title} (${p.finalUrl ?? p.url})` })) : []));
+    // "axe-core and the rendered checks did not run" is the same on every static page: say it once.
+    const notRun = all.filter((r) => r.ruleId === "rendered-checks-not-run");
+    const items = all.filter((r) => r.ruleId !== "rendered-checks-not-run");
+    if (notRun.length)
+        items.unshift({ ...notRun[0], title: `axe-core and the rendered checks did not run (${notRun.length} page(s))` });
+    return humanCheckMarkdown(items, checks);
+}
+/** Which engines produced the result, so a reader knows whether axe-core ran. */
+function enginesLine(result) {
+    return result.axe
+        ? `Engines: axe-core${result.axe.version ? ` ${result.axe.version}` : ""} (${result.axe.rulesRun} rules, WCAG 2.2 A and AA) on the rendered page, plus Malimbe's own rules and rendered checks.`
+        : "Engines: Malimbe's own rules only; axe-core did not run (see \"Needs a human check\").";
+}
+/** "WCAG 1.4.3, level AA", or "best practice" for an axe rule tied to no single criterion. */
+function criteriaLabel(wcag, level) {
+    const list = [wcag].flat().filter(Boolean);
+    return list.length ? `WCAG ${list.join(", ")}, level ${level}` : "best practice, no single WCAG criterion";
+}
 export function auditToMarkdown(result) {
     const { summary, findings } = result;
+    const engines = `\n\n${enginesLine(result)}`;
+    const human = humanCheckMarkdown(result.review, result.humanChecks);
+    const tail = human ? `\n\n${human}` : "";
+    const reviewCount = result.review?.length ?? 0;
     if (summary.passed) {
-        return `✅ No violations found across ${summary.rulesChecked} rules. Note: static analysis cannot verify contrast without rendering, dynamic behavior, or actual screen-reader output — treat a clean result as necessary, not sufficient.`;
+        const pending = reviewCount
+            ? ` ${reviewCount} item(s) on this page need a human check (below), so this is not a pass yet.`
+            : "";
+        return `✅ No violations found across ${summary.rulesChecked} rules.${pending} A clean automated result is necessary, not sufficient: dynamic behaviour and actual screen-reader output still need a person.${engines}${tail}`;
     }
     const head = `Found **${summary.total}** issue(s) across ${summary.rulesChecked} rules — ` +
         `${summary.byImpact.critical} critical, ${summary.byImpact.serious} serious, ` +
-        `${summary.byImpact.moderate} moderate, ${summary.byImpact.minor} minor.`;
+        `${summary.byImpact.moderate} moderate, ${summary.byImpact.minor} minor.` + engines;
     const body = findings
-        .map((f, i) => `\n**${i + 1}. [${f.impact}] ${f.title}** (WCAG ${f.wcag.join(", ")}, level ${f.level})\n` +
+        .map((f, i) => `\n**${i + 1}. [${f.impact}] ${f.title}** (${criteriaLabel(f.wcag, f.level)})\n` +
         `- Element: \`${f.snippet}\`\n` +
         `- Problem: ${f.detail}\n` +
         `- Fix: ${f.fix}`)
         .join("\n");
-    return clamp(`${head}\n${body}`);
+    return clamp(`${head}\n${body}`) + tail;
 }
 const METHOD_LABEL = {
     automated: "auto",

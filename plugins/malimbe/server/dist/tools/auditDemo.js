@@ -4,6 +4,9 @@ import { runAxeAudit } from "../engine/axe.js";
 import { createAuditEvidence, persistAuditEvidence } from "../engine/evidence.js";
 import { buildReport, reportToMarkdown } from "../engine/report.js";
 import { auditHtml } from "../engine/audit.js";
+import { RENDERED_CHECKS_NOT_RUN } from "../engine/fetch.js";
+import { humanChecksFor } from "../rules/wcagCoverage.js";
+import { humanCheckMarkdown } from "../format.js";
 const InputSchema = z
     .object({
     markup: z.string().min(1).describe("Body HTML that exercises the component(s), e.g. '<my-dialog label=\"Hi\">...</my-dialog>'."),
@@ -22,7 +25,7 @@ export function registerAuditDemoTool(server) {
         title: "Audit unhosted component code via a local demo page",
         description: `Serve component code that is NOT yet hosted on an ephemeral http://127.0.0.1 page, then run the full axe-core WCAG 2.2 A+AA audit against it in a real browser — and tear the server down.
 
-This closes the pre-production gap: it lets "Accessibility Review" work on code that only exists on disk, with no dev server, preview deploy, or promotion required. Because it produces a real localhost URL and a real render, the result is a genuine audit (computed contrast, focus indicators, rendered target size, shadow-scoped ARIA, source-pattern conformance) — not the paste-box smoke test. The target is classified 'internal', so source-pattern conformance is included.
+This closes the pre-production gap: it lets "Accessibility Review" work on code that only exists on disk, with no dev server, preview deploy, or promotion required. Because it produces a real localhost URL and a real render, the result is a genuine audit (axe-core WCAG 2.2 A/AA, shadow-scoped ARIA, source-pattern conformance, plus Malimbe's rendered checks: focus indicators and their contrast, form-field and custom checkbox/radio boundaries, icon-only control contrast, selected states, checked states by clicking each custom toggle and clicking it back, and reflow at 320 CSS px wide or 256 CSS px tall for content laid out to scroll horizontally) — not the paste-box smoke test. Every report ends with "Needs a human check": what the scan found but a person must pass or fail, and the WCAG criteria that still need a person. The target is classified 'internal', so source-pattern conformance is included.
 
 Also checks heading hierarchy within the supplied markup (no skipped levels, no empty headings, covers role="heading"/aria-level too). Whole-PAGE structure checks (must have exactly one h1, must have a main landmark, all content inside a landmark) are deliberately NOT applied here — this serves an isolated component in a bare wrapper page, and those checks would just flag the wrapper for lacking chrome the component was never meant to provide. Use a11y_audit_axe against a real page for those.
 
@@ -30,7 +33,7 @@ Provide the component via 'files' (paths under the working directory), 'componen
 
 Args: markup, files[], component_code, styles, modules[], title, lang, source_pattern, response_format.
 
-Returns (json): a full audit report { url, scope:'internal', standard, totals, bySeverity, byCriterion, patternGaps, confidence } plus servedFrom and renderMode.`,
+Returns (json): a full audit report { url, scope:'internal', standard, totals, bySeverity, byCriterion, patternGaps, confidence, review, humanChecks } plus servedFrom and renderMode. review and humanChecks are never counted as passes.`,
         inputSchema: InputSchema.shape,
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     }, async (args) => {
@@ -84,11 +87,14 @@ Returns (json): a full audit report { url, scope:'internal', standard, totals, b
                 // rendered in a bare wrapper page — see STRUCTURE_RULE_IDS_ALWAYS
                 // in engine/axe.ts for why this is split from a11y_audit_axe.
                 pageContext: false,
+                // The user's own code, served locally: clicking custom checkboxes
+                // and toggles (and clicking them back) to compare their states is safe.
+                interactive: true,
                 ...(a.source_pattern ? { sourcePattern: a.source_pattern } : {}),
             });
             // Browser unavailable: still give a real (static) audit of the served page.
             if (run.error) {
-                const staticAudit = auditHtml(spec.markup);
+                const staticAudit = { ...auditHtml(spec.markup), review: [RENDERED_CHECKS_NOT_RUN], humanChecks: humanChecksFor(undefined) };
                 const payload = {
                     ok: true,
                     servedFrom: demo.url,
@@ -100,7 +106,8 @@ Returns (json): a full audit report { url, scope:'internal', standard, totals, b
                 const md = `# Demo audit (static fallback) — served at ${demo.url}\n\n` +
                     `A browser was not available, so this is a static audit of the supplied markup, not a rendered axe scan.\n` +
                     `_${run.error}_\n\n` +
-                    `Findings: ${staticAudit.summary.total} (static ruleset). For the full WCAG 2.2 A+AA scan, install a browser: npx playwright install chromium.`;
+                    `Findings: ${staticAudit.summary.total} (static ruleset). For the full WCAG 2.2 A+AA scan, install a browser: npx playwright install chromium.\n\n` +
+                    humanCheckMarkdown(staticAudit.review, staticAudit.humanChecks);
                 return {
                     content: [{ type: "text", text: a.response_format === "json" ? JSON.stringify(payload, null, 2) : md }],
                     structuredContent: payload,

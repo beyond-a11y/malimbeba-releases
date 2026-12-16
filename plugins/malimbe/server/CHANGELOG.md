@@ -6,6 +6,83 @@ ahead of a 1.0 release.
 
 ## [Unreleased]
 
+## [0.8.0] -- 2026-12-15 (axe-core in URL and crawl audits; 1.4.10 and 1.4.11 checked; Node 20)
+
+- Docs: the README installs from npm first and links the product page for the trial code and paid
+  plans; the release `.tgz` is the offline alternative. package.json's homepage is the product page,
+  and the Claude Desktop bundle, Claude Code and Cursor plugins, MCP Registry entry and listing kit now
+  take their homepage from it.
+- Fix: `a11y_audit_keyboard` reported a 2.4.3 focus-order mismatch on most pages whose controls run
+  down the page: Tab wrapping from the last control back to the first was counted as a jump upward.
+  The wrap now ends the walk and is not compared.
+- Release checks: a release now runs the browser test suite (0.7.0 was released from a run without
+  it), installs the packed package and calls its tools against a local page with known defects
+  (`scripts/release-smoke.mjs`), and fails when the README, CHANGELOG, DISTRIBUTION.md, landing page
+  or llms.txt disagree with the package on its version or the README on its resources.
+
+- Changed: Malimbe now requires Node.js 20 or later (was 18.17). Its browser engine, playwright-core,
+  requires Node 20; on Node 18 npm skipped it, so browser audits were not available.
+- Docs: README corrected where it did not match the product. A bare `<div>` "modal" is not caught by
+  browser mode either (no automated check here catches missing semantics); the `<a11y-dialog>`
+  reference component ships inside the `accessible-component-authoring` Skill, and the claim that it
+  passed a Tier-2 release gate is removed (no recorded pass); four resources, not three; a broken
+  section reference fixed.
+- Fix: on Node 18, a bundle built on a newer Node ended the server at the first browser audit. It now
+  reports the reason, and static checks keep working.
+- Fix: `a11y_component_guidance`, `a11y_build_prompt` and `a11y_build_handoff_spec` now understand everyday
+  words ("searchable dropdown", "kebab menu"), as the README says. Only the guided view did. A prompt built
+  from a task alone gets a component's contract only when the task names one pattern.
+- Fix: `a11y_library_status` called a library "releasable" when its components had never been assessed.
+  An unassessed component now blocks it.
+- Changed: the Chrome that Malimbe starts no longer asks accounts.google.com for sign-in state at launch. An
+  installed Chrome or Edge can still make its own background requests; the README now says so.
+- Docs: README and directory text corrected against the code (Skills need a code during the trial, which
+  clients are tested, no repo-wide audit, no screen reader is run, macOS not tested).
+
+- New: more of WCAG 1.4.11 Non-text Contrast is checked in the browser: custom checkbox and radio
+  boxes, icon-only buttons and links (measured from a screenshot), focus rings drawn with a
+  box-shadow or as a highlight fill, and selected states (a selected tab, option or pressed button
+  compared with an unselected one). `a11y_audit_demo` also clicks each custom checkbox or toggle in
+  your code, compares checked with unchecked, and clicks it back. 1.4.10 Reflow now checks pages laid
+  out to scroll horizontally at 256 CSS px tall, and lists regions that scroll sideways for review.
+- New: every report ends with "Needs a human check": what the scan found but a person must pass or
+  fail, then the WCAG 2.2 A and AA criteria that apply to the page and what to check by hand. A clean
+  result with review items says it is not a pass yet; a scan without a browser says the rendered
+  checks did not run.
+- Fix: controls behind an open modal dialog (which cannot take focus) were reported as having no
+  visible focus indicator (2.4.7). Seen auditing the `<a11y-dialog>` reference component.
+- Fix: `a11y_audit_url` and `a11y_crawl_audit` now run axe-core (WCAG 2.2 A and AA, the same rules as
+  `a11y_audit_axe`) on every rendered page. Before, they ran only Malimbe's 19 static rules and its
+  rendered checks, so most of axe's checks were missing from URL and crawl reports. A defect both find
+  is reported once. Reports name the engines used; a crawl is INCOMPLETE, not PASS, unless axe ran on
+  every page.
+- Fix: `a11y_audit_axe` and `a11y_audit_demo` now run Malimbe's rendered checks (reflow, non-text
+  contrast, focus visible). They ran axe only, although `a11y_audit_demo` said otherwise.
+- Fix: `a11y_audit_url` in markdown failed with "f.wcag.join is not a function" when the rendered
+  checks found anything.
+
+- New: browser-mode audits check WCAG 1.4.10 Reflow and 1.4.11 Non-text Contrast, which axe does
+  not cover. Reflow: the page is re-laid out at 320 CSS px wide and content that forces sideways
+  scrolling or is cut off is reported (tables, images and other two-dimensional content are exempt).
+  Non-text contrast: form fields whose edge (border, fill or shadow) stays under 3:1 against the
+  background, and focus indicators under 3:1, confirmed from screenshots taken before and after focus.
+
+- Fix: axe audits now run 2.5.3 Label in Name (`label-content-name-mismatch`) and 1.3.4 Orientation
+  (`css-orientation-lock`). axe tags both "experimental", so Malimbe's WCAG-tag run skipped them,
+  although they are on by default in axe. Pages may show new findings under these two criteria.
+
+- Fix: keyboard, reading-order and status-message reports dropped the letter "s" from element labels
+  ("Univer ity", "Acce ibility"): the in-page scripts' `\s` regexes reached the browser as a plain `s`.
+  A test now checks every in-page script in the engine for escapes the browser would lose.
+- Fix: `a11y_audit_keyboard` reported "Reached 0 of N" on pages whose first Tab lands in a web
+  component or iframe (seen on ucla.edu's cookie banner). It now follows focus into shadow DOM and
+  iframes (cross-origin too). A short Tab cycle inside one dialog (a cookie banner, a modal) is
+  reported under "Dialogs that held focus", not as a trap: Escape is tried, and if the dialog stays
+  open the walk hides it and checks the page behind it (a `keyboard-focus-contained` finding for review).
+- A walk that stops early (step cap, or a long run of focus outside the checked elements) no longer
+  reports what it did not reach as critical "unreachable" failures; it lists them and adds one
+  `keyboard-walk-incomplete` finding with the reason. JSON adds `stopReason` and `layers`.
+
 ## [0.7.0] -- 2026-12-13 (Skills encrypted; opened by the validation code)
 
 - The Skills are encrypted inside the package (AES-256-GCM) and open only with a validation code

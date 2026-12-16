@@ -1,4 +1,7 @@
-import type { Finding } from "../types.js";
+import type { Finding, PageFacts, ReviewItem } from "../types.js";
+import { withTimeout } from "./timeout.js";
+import { type AxeSummary } from "./axeFindings.js";
+export { withTimeout };
 import { type StackEvidence } from "./stack.js";
 export type RenderMode = "browser" | "static";
 export interface RenderResult {
@@ -7,6 +10,14 @@ export interface RenderResult {
     html: string;
     /** Findings only obtainable from a live render (computed styles, geometry). */
     runtimeFindings: Finding[];
+    /** What the rendered checks found but a person has to judge (browser mode). */
+    review?: ReviewItem[];
+    /** What the page contains, for the human-check list (browser mode). */
+    facts?: PageFacts;
+    /** axe-core's findings on the rendered page (browser mode), one per element. */
+    axeFindings?: Finding[];
+    /** What axe-core ran (browser mode); absent when it could not run. */
+    axe?: AxeSummary;
     /** Why the browser was not used, when mode === "static". */
     degradedReason?: string;
     /** Platform/stack evidence from the same page load (browser mode only). */
@@ -18,8 +29,6 @@ export interface RenderResult {
 }
 /** True when the browser ended up on a different site than requested (www. ignored). */
 export declare function offSiteHost(requested: string, landed: string | undefined): string | null;
-/** Reject if a promise doesn't settle in time, so no browser step hangs unbounded. */
-export declare function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T>;
 export declare function closeBrowser(): Promise<void>;
 /**
  * Render a URL in a headless browser and return its flattened DOM.

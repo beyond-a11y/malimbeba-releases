@@ -1,5 +1,6 @@
 import { parse } from "node-html-parser";
 import he from "he"; // CommonJS: default import only
+import { humanChecksFor } from "../rules/wcagCoverage.js";
 import { auditHtml } from "./audit.js";
 import { offSiteHost, renderPage } from "./render.js";
 import { assertUrlAllowed } from "./ssrfGuard.js";
@@ -123,6 +124,62 @@ export function sameOriginLinks(html, baseUrl) {
     return [...out];
 }
 /**
+ * Malimbe static rules that an axe-core rule checks on the live page:
+ * img-alt (image-alt), control-label (label, select-name,
+ * aria-input-field-name), button-name, link-name, html-lang (html-has-lang),
+ * heading-order, empty-heading, valid-role (aria-roles), viewport-zoom
+ * (meta-viewport), aria-hidden-focusable (aria-hidden-focus), contrast-inline
+ * (color-contrast). focus-outline-none is covered by the rendered focus check.
+ */
+const STATIC_COVERED_BY_AXE = new Set([
+    "img-alt", "control-label", "button-name", "link-name", "html-lang", "heading-order", "empty-heading",
+    "valid-role", "viewport-zoom", "aria-hidden-focusable", "contrast-inline", "focus-outline-none",
+]);
+/** Rendered checks that axe-core also makes (color-contrast, target-size). */
+const RENDERED_COVERED_BY_AXE = new Set(["contrast-computed", "target-size"]);
+/** Said in every static-mode report: which checks need a rendered page and did not run. */
+export const RENDERED_CHECKS_NOT_RUN = {
+    ruleId: "rendered-checks-not-run", criterion: "WCAG 2.2 A and AA", title: "axe-core and the rendered checks did not run",
+    selector: "document", snippet: "",
+    detail: "The markup was read without a browser, so axe-core (the WCAG 2.2 A/AA audit of record) did not run, and neither did computed text contrast, reflow, non-text contrast, focus indicators and target size. Only Malimbe's static rules ran.",
+    check: "Audit it with a browser (a11y_audit_url with render 'browser', or a11y_audit_demo for unhosted code; a11y_browser_check says what is missing), or check these criteria by hand.",
+};
+/**
+ * Add the rendered checks' results to a static-rules audit of the same page:
+ * findings (with the summary recounted), review items, and the page facts.
+ * In static mode a review item says the rendered checks did not run.
+ * withHumanChecks: also attach the per-criterion human-check list (single
+ * page reports; a crawl lists it once for the whole crawl).
+ */
+export function addRenderedResults(result, page, withHumanChecks, ruleIds) {
+    const axeRan = page.mode === "browser" && !!page.axe;
+    // When axe ran, it is the audit of record for what both check: Malimbe's
+    // static rule and its rendered text-contrast and target-size checks are
+    // dropped there, so one defect is never reported twice.
+    const own = axeRan ? result.findings.filter((f) => !STATIC_COVERED_BY_AXE.has(f.ruleId)) : result.findings;
+    const rendered = axeRan ? page.runtime.filter((f) => !RENDERED_COVERED_BY_AXE.has(f.ruleId)) : page.runtime;
+    const wanted = (f) => !ruleIds?.length || ruleIds.includes(f.ruleId);
+    const findings = [...(page.axeFindings ?? []), ...rendered, ...own].filter(wanted);
+    const byImpact = { critical: 0, serious: 0, moderate: 0, minor: 0 };
+    for (const f of findings)
+        byImpact[f.impact]++;
+    const review = page.mode === "browser" ? (page.review ?? []) : [RENDERED_CHECKS_NOT_RUN];
+    const order = { critical: 0, serious: 1, moderate: 2, minor: 3 };
+    findings.sort((a, b) => order[a.impact] - order[b.impact]);
+    return {
+        ...result,
+        findings,
+        summary: {
+            ...result.summary, total: findings.length, byImpact, passed: findings.length === 0,
+            rulesChecked: result.summary.rulesChecked + (axeRan ? page.axe.rulesRun : 0),
+        },
+        ...(axeRan ? { axe: page.axe } : {}),
+        review,
+        ...(page.facts ? { facts: page.facts } : {}),
+        ...(withHumanChecks ? { humanChecks: humanChecksFor(page.facts) } : {}),
+    };
+}
+/**
  * Obtain a page's markup, optionally via a headless browser so that
  * JS-rendered content and shadow DOM are visible.
  * Always reports which mode actually produced the markup.
@@ -142,7 +199,12 @@ export async function obtainHtml(url, render) {
             if (blocked) {
                 return { html: "", mode: "browser", status, ok: false, finalUrl, runtime: [], error: blocked };
             }
-            return { html: r.html, mode: "browser", status, ok: true, finalUrl, runtime: r.runtimeFindings, ...(r.stackEvidence ? { stackEvidence: r.stackEvidence } : {}) };
+            return {
+                html: r.html, mode: "browser", status, ok: true, finalUrl, runtime: r.runtimeFindings,
+                ...(r.review ? { review: r.review } : {}), ...(r.facts ? { facts: r.facts } : {}),
+                ...(r.axeFindings ? { axeFindings: r.axeFindings } : {}), ...(r.axe ? { axe: r.axe } : {}),
+                ...(r.stackEvidence ? { stackEvidence: r.stackEvidence } : {}),
+            };
         }
         if (render === "browser") {
             return {
@@ -192,14 +254,7 @@ export async function crawlAudit(startUrl, maxPages, ruleIds, render = "auto") {
             continue; // the same page, reached again by a redirect
         auditedAt.add(landed);
         seen.add(landed);
-        const audited = auditHtml(f.html, ruleIds);
-        if (f.runtime.length) {
-            audited.findings = audited.findings.concat(f.runtime);
-            audited.summary.total = audited.findings.length;
-            for (const rf of f.runtime)
-                audited.summary.byImpact[rf.impact]++;
-            audited.summary.passed = audited.summary.total === 0;
-        }
+        const audited = addRenderedResults(auditHtml(f.html, ruleIds), f, false, ruleIds);
         const stack = f.stackEvidence ? detectStack(f.stackEvidence) : undefined;
         pages.push({ url, status: f.status, ok: true, renderMode: f.mode, result: audited, ...(stack ? { stack } : {}), ...(landed !== url ? { finalUrl: landed } : {}) });
         if (pages.length < cap) {

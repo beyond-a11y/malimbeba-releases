@@ -3,6 +3,8 @@ import { unauditableReason } from "./challenge.js";
 import { GUIDANCE_INDEX } from "../rules/component-guidance.js";
 import { createHash } from "node:crypto";
 import { attributeOrigins, collectStackEvidence, detectStack } from "./stack.js";
+import { runRuntimeChecks, runtimeToViolations } from "./runtimeChecks.js";
+import { humanChecksFor } from "../rules/wcagCoverage.js";
 /**
  * Tag set for full WCAG 2.2 conformance at Levels A and AA.
  * Includes every Level A and AA tag from 2.0, 2.1 and 2.2. "wcag22a" is
@@ -91,6 +93,21 @@ export const STRUCTURE_RULE_IDS_PAGE_ONLY = [
     "landmark-contentinfo-is-top-level",
     "landmark-main-is-top-level",
     "region",
+];
+/**
+ * WCAG A/AA rules that axe-core ships enabled but tags "experimental".
+ * runOnly-by-tag skips every experimental rule, so these never ran until
+ * they were enabled by id here (found 2026-12-15 by comparing the
+ * WCAG-tagged rules with the rules a run actually executes). Only these two
+ * are opted in (owner, 2026-12-15: "real and provable in code"):
+ * label-content-name-mismatch -> 2.5.3 Label in Name (A),
+ * css-orientation-lock -> 1.3.4 Orientation (AA). The other experimental
+ * WCAG rules (p-as-heading, table-fake-caption, td-has-header, all 1.3.1)
+ * stay off because they guess at authorial intent.
+ */
+export const WCAG_EXPERIMENTAL_RULE_IDS = [
+    "label-content-name-mismatch",
+    "css-orientation-lock",
 ];
 /** Map axe tags to WCAG success-criterion numbers (tag form: wcag143 -> 1.4.3). */
 export function criteriaFromTags(tags) {
@@ -307,9 +324,8 @@ export async function runAxeAudit(url, opts = {}) {
         // axe-core exposes its injectable bundle on the DEFAULT export under ESM.
         // Never resolve it from process.cwd(): when launched by an editor or agent
         // the working directory is the user's workspace, not this package.
-        const axeMod = (await import("axe-core"));
-        const src = axeMod.default?.source ?? axeMod.source;
-        if (!src) {
+        const axeLib = await loadAxeSource();
+        if (!axeLib) {
             return { ...base, error: "axe-core source unavailable — reinstall the axe-core dependency." };
         }
         // Stack evidence before axe is injected, from the same navigation.
@@ -320,27 +336,11 @@ export async function runAxeAudit(url, opts = {}) {
         catch {
             stack = undefined;
         }
-        await page.page.addScriptTag({ content: src });
+        await page.page.addScriptTag({ content: axeLib.source });
         const renderedDomDigest = createHash("sha256").update(await page.page.content()).digest("hex");
         const browserVersion = page.page.context().browser()?.version?.();
-        const structureRuleIds = opts.pageContext === true
-            ? [...STRUCTURE_RULE_IDS_ALWAYS, ...STRUCTURE_RULE_IDS_PAGE_ONLY]
-            : STRUCTURE_RULE_IDS_ALWAYS;
-        const structureRules = Object.fromEntries(structureRuleIds.map((id) => [id, { enabled: true }]));
-        const results = (await page.page.evaluate(`axe.run(document, { runOnly: { type: 'tag', values: ${JSON.stringify(WCAG22_A_AA_TAGS)} }, rules: ${JSON.stringify(structureRules)}, resultTypes: ['violations'] })`));
-        const violations = (results.violations ?? []).map((v) => ({
-            id: v.id,
-            impact: (v.impact ?? "moderate"),
-            help: v.help,
-            helpUrl: v.helpUrl,
-            criteria: criteriaFromTags(v.tags ?? []),
-            tags: v.tags ?? [],
-            nodes: (v.nodes ?? []).map((n) => ({
-                target: Array.isArray(n.target) ? n.target.join(" ") : String(n.target),
-                html: String(n.html ?? "").slice(0, 200),
-                failureSummary: String(n.failureSummary ?? "").slice(0, 300),
-            })),
-        }));
+        const axeRun = await runInjectedAxe(page.page, opts.pageContext === true);
+        const violations = axeRun.violations;
         if (stack) {
             const flat = violations.flatMap((v) => v.nodes);
             const origins = await attributeOrigins(page.page, flat.map((n) => n.target), stack);
@@ -359,13 +359,17 @@ export async function runAxeAudit(url, opts = {}) {
                 source: opts.sourcePattern ?? null,
             }));
         }
+        // Malimbe's rendered checks, after axe and the pattern checks because
+        // they move focus, click (interactive only) and resize the viewport.
+        const rendered = opts.renderedChecks === false ? null : await runRenderedChecks(page.page, opts.interactive === true);
         return {
             ...base,
-            violations,
-            passCount: (results.passes ?? []).length,
-            incompleteCount: (results.incomplete ?? []).length,
+            violations: rendered ? [...violations, ...rendered.violations] : violations,
+            ...(rendered ? { review: rendered.review, humanChecks: humanChecksFor(rendered.facts) } : {}),
+            passCount: axeRun.passCount,
+            incompleteCount: axeRun.incompleteCount,
             patternGaps,
-            axeVersion: axeMod.default?.version,
+            axeVersion: axeLib.version,
             browserVersion,
             renderedDomDigest,
             ...(stack ? { stack } : {}),
@@ -381,6 +385,66 @@ export async function runAxeAudit(url, opts = {}) {
         catch {
             /* ignore */
         }
+    }
+}
+/** axe-core's injectable source, from the installed package (never resolved from process.cwd()). */
+export async function loadAxeSource() {
+    const axeMod = (await import("axe-core"));
+    const source = axeMod.default?.source ?? axeMod.source;
+    if (!source)
+        return null;
+    const version = axeMod.default?.version ?? axeMod.version;
+    return version ? { source, version } : { source };
+}
+/**
+ * Run axe-core, already injected into the page, with Malimbe's options of
+ * record: every WCAG 2.2 A/AA tag, the structure rules (page-only ones when
+ * pageContext), and the two experimental rules Malimbe opts into.
+ */
+export async function runInjectedAxe(page, pageContext) {
+    const structureRuleIds = pageContext
+        ? [...STRUCTURE_RULE_IDS_ALWAYS, ...STRUCTURE_RULE_IDS_PAGE_ONLY]
+        : STRUCTURE_RULE_IDS_ALWAYS;
+    const structureRules = Object.fromEntries([...structureRuleIds, ...WCAG_EXPERIMENTAL_RULE_IDS].map((id) => [id, { enabled: true }]));
+    const results = (await page.evaluate(`axe.run(document, { runOnly: { type: 'tag', values: ${JSON.stringify(WCAG22_A_AA_TAGS)} }, rules: ${JSON.stringify(structureRules)}, resultTypes: ['violations'] })`));
+    const violations = (results.violations ?? []).map((v) => ({
+        id: v.id,
+        impact: (v.impact ?? "moderate"),
+        help: v.help,
+        helpUrl: v.helpUrl,
+        criteria: criteriaFromTags(v.tags ?? []),
+        tags: v.tags ?? [],
+        nodes: (v.nodes ?? []).map((n) => ({
+            target: Array.isArray(n.target) ? n.target.join(" ") : String(n.target),
+            html: String(n.html ?? "").slice(0, 200),
+            failureSummary: String(n.failureSummary ?? "").slice(0, 300),
+        })),
+    }));
+    const len = (k) => (Array.isArray(results[k]) ? results[k].length : 0);
+    return {
+        violations,
+        passCount: len("passes"),
+        incompleteCount: len("incomplete"),
+        rulesRun: len("violations") + len("passes") + len("incomplete") + len("inapplicable"),
+    };
+}
+/** runRuntimeChecks for an axe audit; a failure becomes a review item, never a silent pass. */
+async function runRenderedChecks(page, interactive) {
+    try {
+        const out = await runRuntimeChecks(page, { interactive });
+        return { violations: runtimeToViolations(out.findings), review: out.reviews, facts: out.facts };
+    }
+    catch (e) {
+        const msg = e?.message ?? "unknown error";
+        console.error(`[malimbeba] rendered checks did not run: ${msg}`);
+        return {
+            violations: [],
+            review: [{
+                    ruleId: "check-did-not-run", criterion: "1.4.10, 1.4.11, 2.4.7", title: "Rendered checks did not run", selector: "document", snippet: "",
+                    detail: `Malimbe's rendered checks (reflow, non-text contrast, focus indicators) failed on this page (${msg.slice(0, 160)}), so their result is unknown.`,
+                    check: "Check WCAG 1.4.10, 1.4.11 and 2.4.7 on this page by hand.",
+                }],
+        };
     }
 }
 /** Pattern contract text for a component, used when reporting gaps. */
