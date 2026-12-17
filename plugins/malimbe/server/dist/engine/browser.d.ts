@@ -22,6 +22,8 @@ export interface BrowserResolution {
     detail: string;
     candidatesTried?: string[];
 }
+/** The bundled playwright-core's own CLI (cli.js), or undefined when playwright-core is absent. */
+export declare function playwrightCliPath(): string | undefined;
 /** Why this Node version cannot run browser audits, or undefined when it can. */
 export declare function nodeTooOldReason(version?: string): string | undefined;
 /**
@@ -32,5 +34,25 @@ export declare function nodeTooOldReason(version?: string): string | undefined;
 export declare function resolveBrowser(opts?: {
     autoInstall?: boolean;
 }): Promise<BrowserResolution>;
-/** Launch options for Playwright derived from a resolution. */
-export declare function launchOptionsFrom(res: BrowserResolution): Record<string, unknown>;
+/**
+ * Launch options for Playwright derived from a resolution.
+ *
+ * Chrome's sandbox is on: audited pages are untrusted. Containers and root accounts often cannot
+ * run it; A11Y_BROWSER_NO_SANDBOX=1 is the administrator's decision to go without.
+ */
+export declare function launchOptionsFrom(res: BrowserResolution, env?: Record<string, string | undefined>): Record<string, unknown>;
+/** A browser launch failure in plain words: Playwright's own first lines, without its banner. */
+export declare function describeLaunchError(error: unknown): string;
+/**
+ * Really start and close the resolved browser, so "Ready" means it can run
+ * (a channel that is not installed, or a policy block, shows up here).
+ */
+export declare function probeLaunch(res: BrowserResolution, timeoutMs?: number): Promise<{
+    ok: boolean;
+    version?: string;
+    error?: string;
+}>;
+/** resolveBrowser, then a real launch: unusable when the browser cannot start. */
+export declare function resolveAndProbe(opts?: {
+    autoInstall?: boolean;
+}): Promise<BrowserResolution>;

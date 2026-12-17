@@ -31,6 +31,20 @@ export interface RenderResult {
 export declare function offSiteHost(requested: string, landed: string | undefined): string | null;
 export declare function closeBrowser(): Promise<void>;
 /**
+ * Close the browser before the process dies of an uncaught exception or an
+ * unhandled rejection, so no headless Chrome is left running. The error goes
+ * to stderr (stdout is the MCP stream) and the process exits with code 1.
+ * SIGINT, SIGTERM and stdin closing are handled where the server starts.
+ */
+export declare function installFatalHandlers(): void;
+/** The headless browser's version string, or undefined when no browser is available. */
+export declare function browserVersion(): Promise<string | undefined>;
+/**
+ * Print an HTML document (Malimbe's own, e.g. an ACR) to a tagged PDF. No network:
+ * every request from the page is aborted. Returns false when no browser is available.
+ */
+export declare function htmlToPdf(html: string, path: string): Promise<boolean>;
+/**
  * Render a URL in a headless browser and return its flattened DOM.
  * Resolves with mode "static" and a reason when no browser is available —
  * the caller must report which mode produced the result.

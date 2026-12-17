@@ -80,6 +80,16 @@ const MARK_CANDIDATES_SCRIPT = `(() => {
   const all = [];
   (function walk(root) { root.querySelectorAll('*').forEach(e => { all.push(e); if (e.shadowRoot) walk(e.shadowRoot); }); })(document);
   ${DESC_FN}
+  // A named radio group is one Tab stop (arrow keys move inside it): the checked radio,
+  // or the first enabled one when none is checked. The others are not Tab targets.
+  const isRadioTabStop = (el) => {
+    if (el.tagName !== 'INPUT' || el.type !== 'radio' || !el.name) return true;
+    const scope = el.form || el.getRootNode();
+    const group = Array.from(scope.querySelectorAll('input[type="radio"]'))
+      .filter((r) => r.name === el.name && r.form === el.form && !r.disabled);
+    const checked = group.find((r) => r.checked);
+    return checked ? checked === el : group[0] === el;
+  };
   const candidates = all.filter((el) => {
     if (!el.matches || !el.matches(SEL)) return false;
     if (el.hasAttribute('disabled')) return false;
@@ -87,6 +97,10 @@ const MARK_CANDIDATES_SCRIPT = `(() => {
     if (el.closest && el.closest('[inert]')) return false;
     const t = el.getAttribute('tabindex');
     if (t !== null && parseInt(t, 10) < 0) return false;
+    // Hidden by an ancestor the box test misses: the content of a closed <details>
+    // (content-visibility) and similar. checkVisibility is the browser's own answer.
+    if (el.checkVisibility && !el.checkVisibility({ visibilityProperty: true })) return false;
+    if (!isRadioTabStop(el)) return false;
     return isVisible(el);
   });
   candidates.forEach((el, i) => el.setAttribute('data-a11y-walk-id', String(i)));

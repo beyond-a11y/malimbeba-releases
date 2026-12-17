@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { SKILLS_BLOB, SKILLS_INDEX } from "./generated/skillsData.js";
 import { decryptSkillsBlob } from "./skillsCrypto.js";
-const PRODUCT_PAGE = "https://www.beyond-a11y.com/product-page/malimbe-by-beyond-a11y";
+import { PRODUCT_PAGE } from "./trial.js";
 const SUPPORT = "info@beyond-a11y.com";
 export function skillsLockedMessage(reason, hasCode) {
     switch (reason) {

@@ -1,4 +1,4 @@
-import { resolveBrowser, launchOptionsFrom, nodeTooOldReason } from "./browser.js";
+import { resolveBrowser, launchOptionsFrom, nodeTooOldReason, describeLaunchError } from "./browser.js";
 import { assertRedirectChainAllowed, isBlockedHost } from "./ssrfGuard.js";
 import { withTimeout } from "./timeout.js";
 import { runRuntimeChecks } from "./runtimeChecks.js";
@@ -88,6 +88,13 @@ let cachedBrowser = null;
 // each launched their own browser and only the last was cached, leaking the
 // rest (and keeping the process alive after closeBrowser()).
 let launching = null;
+/** Why the last attempt to get a browser failed (not installed, blocked, crashed). */
+let lastBrowserFailure;
+const NO_BROWSER = "No headless browser available.";
+/** The real reason no browser is available, for the audit's message. */
+function browserUnavailableReason() {
+    return nodeTooOldReason() ?? lastBrowserFailure ?? NO_BROWSER;
+}
 /** Try to obtain a Playwright browser via the layered fallback. Null when none. */
 async function getBrowser() {
     if (cachedBrowser)
@@ -110,14 +117,25 @@ async function launchBrowser() {
         // avoid a multi-minute install stalling a tool call. `malimbeba doctor --fix`
         // and a11y_browser_check{install:true} are the blessed provisioning surfaces.
         const res = await resolveBrowser({ autoInstall: process.env["A11Y_AUTO_INSTALL"] === "1" });
-        if (!res.usable)
+        if (!res.usable) {
+            lastBrowserFailure = `${NO_BROWSER} ${res.detail}`;
             return null;
-        const browser = await pw.chromium.launch({ ...launchOptionsFrom(res), timeout: LAUNCH_TIMEOUT_MS });
-        browser.on("disconnected", () => { cachedBrowser = null; });
-        cachedBrowser = browser;
-        return browser;
+        }
+        try {
+            const browser = await pw.chromium.launch({ ...launchOptionsFrom(res), timeout: LAUNCH_TIMEOUT_MS });
+            browser.on("disconnected", () => { cachedBrowser = null; });
+            cachedBrowser = browser;
+            lastBrowserFailure = undefined;
+            return browser;
+        }
+        catch (e) {
+            lastBrowserFailure = describeLaunchError(e);
+            return null;
+        }
     }
-    catch {
+    catch (e) {
+        // playwright-core itself is missing (an optional dependency) or failed to load.
+        lastBrowserFailure = `${NO_BROWSER} playwright-core could not be loaded (${e?.message ?? "unknown error"}). Reinstall Malimbe, or set A11Y_BROWSER_PATH to an installed Chrome or Edge.`;
         return null;
     }
 }
@@ -133,6 +151,49 @@ export async function closeBrowser() {
             // getBrowser() launches fresh. A launched Playwright Browser exposes no
             // process handle, so there's nothing to force-kill here.
         }
+    }
+}
+let fatalHandlersInstalled = false;
+/**
+ * Close the browser before the process dies of an uncaught exception or an
+ * unhandled rejection, so no headless Chrome is left running. The error goes
+ * to stderr (stdout is the MCP stream) and the process exits with code 1.
+ * SIGINT, SIGTERM and stdin closing are handled where the server starts.
+ */
+export function installFatalHandlers() {
+    if (fatalHandlersInstalled)
+        return;
+    fatalHandlersInstalled = true;
+    const die = (kind) => (error) => {
+        console.error(`Malimbe stopped after an ${kind}:`, error);
+        closeBrowser().finally(() => process.exit(1));
+    };
+    process.on("uncaughtException", die("uncaught exception"));
+    process.on("unhandledRejection", die("unhandled rejection"));
+}
+const OP_PDF_TIMEOUT_MS = 30_000;
+/** The headless browser's version string, or undefined when no browser is available. */
+export async function browserVersion() {
+    const b = await getBrowser();
+    return b && typeof b.version === "function" ? String(b.version()) : undefined;
+}
+/**
+ * Print an HTML document (Malimbe's own, e.g. an ACR) to a tagged PDF. No network:
+ * every request from the page is aborted. Returns false when no browser is available.
+ */
+export async function htmlToPdf(html, path) {
+    const b = await getBrowser();
+    if (!b)
+        return false;
+    const page = await b.newPage();
+    try {
+        await page.route("**/*", (route) => route.abort("blockedbyclient"));
+        await withTimeout(page.setContent(html, { waitUntil: "load" }), OP_PDF_TIMEOUT_MS, "ACR page load");
+        await withTimeout(page.pdf({ path, format: "Letter", printBackground: true, tagged: true, outline: true, margin: { top: "0.6in", bottom: "0.6in", left: "0.6in", right: "0.6in" } }), OP_PDF_TIMEOUT_MS, "PDF print");
+        return true;
+    }
+    finally {
+        await page.close().catch(() => undefined);
     }
 }
 /**
@@ -153,7 +214,7 @@ export async function renderPage(url, timeoutMs = 20000) {
             mode: "static",
             html: "",
             runtimeFindings: [],
-            degradedReason: nodeTooOldReason() ?? "No headless browser available. Install playwright-core and a Chromium build, or set A11Y_BROWSER_PATH to an existing Chrome/Edge binary.",
+            degradedReason: browserUnavailableReason(),
         };
     }
     let page = null;
@@ -206,7 +267,7 @@ export async function renderPageRaw(url, timeoutMs = 25000, opts = {}) {
         return {
             ok: false,
             page: null,
-            error: nodeTooOldReason() ?? "No headless browser available. Install playwright-core plus a Chromium build (npx playwright install chromium), or set A11Y_BROWSER_PATH to an existing Chrome/Edge binary.",
+            error: browserUnavailableReason(),
             close: async () => { },
         };
     }

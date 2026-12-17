@@ -7,6 +7,7 @@
  */
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { CallToolRequestSchema, ErrorCode, GetPromptRequestSchema, McpError, ReadResourceRequestSchema, } from "@modelcontextprotocol/sdk/types.js";
 import { POLICY_VERSION, SERVER_NAME, SERVER_VERSION } from "./constants.js";
 import { policyFingerprint } from "./engine/evidence.js";
 import { registerAuditTool } from "./tools/audit.js";
@@ -29,11 +30,12 @@ import { registerStatusMessagesAuditTool } from "./tools/auditStatusMessages.js"
 import { registerManifestTools } from "./tools/library.js";
 import { registerAuditDemoTool } from "./tools/auditDemo.js";
 import { registerBrowserCheckTool } from "./tools/browserCheck.js";
+import { registerAcrTools } from "./tools/acr.js";
 import { RULES } from "./rules/wcag-rules.js";
 import { EXTERNAL_REFERENCES } from "./rules/sources.js";
-import { closeBrowser } from "./engine/render.js";
-import { renewSubscription } from "./renewal.js";
-import { getEntitlement } from "./trial.js";
+import { closeBrowser, installFatalHandlers } from "./engine/render.js";
+import { checkEntitlement } from "./renewal.js";
+import { licenceRequiredMessage } from "./trial.js";
 import { registerSkills } from "./skills.js";
 import { DECISION_HIERARCHY, DEFINITION_OF_DONE, ENFORCEMENT_PRINCIPLES, OBJECTIVE, IMPLEMENTATION_CHECKLIST, NON_NEGOTIABLES, RELEASE_LIFECYCLE, REQUIRED_GATES, RISK_TIERS, PROVENANCE_TIERS, SUCCESS_CRITERIA, } from "./policy/policy.js";
 function createServer(entitlement) {
@@ -57,6 +59,7 @@ function createServer(entitlement) {
     registerManifestTools(server);
     registerAuditDemoTool(server);
     registerBrowserCheckTool(server);
+    registerAcrTools(server);
     // The Skills are served by the server (resources and prompts), not shipped as loose files, and
     // their bodies are encrypted: only the skillsKey in a verified validation code opens them.
     registerSkills(server, entitlement);
@@ -91,7 +94,7 @@ function createServer(entitlement) {
     // Expose the ruleset itself so clients and the eventual UI can read/govern it.
     server.registerResource("ruleset", "a11y://ruleset", {
         title: "Accessibility ruleset",
-        description: "The full WCAG 2.1 A/AA static ruleset this server enforces.",
+        description: "The static HTML ruleset this server enforces: checks for WCAG 2.2 Level A and AA success criteria that markup alone can show (the duplicate-id check cites 4.1.1, which WCAG 2.2 marks obsolete).",
         mimeType: "application/json",
     }, async (uri) => ({
         contents: [
@@ -134,23 +137,43 @@ function createServer(entitlement) {
     }));
     return server;
 }
+/**
+ * Without a valid licence or trial the server still starts and completes the handshake, so the
+ * editor shows a working server and the agent can tell the user what to do (enterprise plan
+ * decision 3). Every tool call answers with the licence message as an error result, and every
+ * resource read and prompt is refused with it. Nothing runs.
+ */
+function lockServer(server, entitlement) {
+    const message = licenceRequiredMessage(entitlement);
+    // These replace the handlers McpServer installed for the registered tools, resources and prompts;
+    // the list handlers stay, so clients can still see what a licence opens.
+    server.server.setRequestHandler(CallToolRequestSchema, async () => ({
+        content: [{ type: "text", text: message }],
+        isError: true,
+    }));
+    server.server.setRequestHandler(ReadResourceRequestSchema, async () => {
+        throw new McpError(ErrorCode.InvalidRequest, message);
+    });
+    // Prompts (the Skills) are registered only when a code unlocks them; the SDK refuses a handler
+    // for a capability the server does not have, and then there is nothing to lock.
+    try {
+        server.server.setRequestHandler(GetPromptRequestSchema, async () => {
+            throw new McpError(ErrorCode.InvalidRequest, message);
+        });
+    }
+    catch {
+        /* no prompts registered */
+    }
+}
 async function main() {
-    let entitlement = getEntitlement();
-    if (entitlement.allowed) {
-        // Still covered: check in the background, so a slow or blocked network never delays the start.
-        void renewSubscription();
-    }
-    else if ((await renewSubscription()) === "renewed") {
-        entitlement = getEntitlement();
-    }
-    if (!entitlement.allowed) {
-        console.error(entitlement.message);
-        process.exitCode = 1;
-        return;
-    }
+    // Starts at once when the stored code covers this computer; otherwise checks online first.
+    const entitlement = await checkEntitlement();
+    // stderr notice: the trial's days left, or why nothing will run.
     if (!entitlement.licensed)
         console.error(entitlement.message);
     const server = createServer(entitlement);
+    if (!entitlement.allowed)
+        lockServer(server, entitlement);
     const transport = new StdioServerTransport();
     const shutdown = async () => {
         try {
@@ -159,6 +182,7 @@ async function main() {
         catch { /* best effort */ }
         process.exit(0);
     };
+    installFatalHandlers(); // a crash closes the browser too (E21a)
     process.on("SIGINT", shutdown);
     process.on("SIGTERM", shutdown);
     // When the client goes away, stdin closes. Launch wrappers (npx, cmd /c)

@@ -1,6 +1,6 @@
 # Choosing the right tool: Create vs. Audit
 
-Malimbe's 21 MCP tools and 6 Skills split into two everyday jobs — **generating**
+Malimbe's 23 MCP tools and 6 Skills split into two everyday jobs — **generating**
 new or changed UI, and **auditing** UI that already exists — plus a shared layer
 that turns either one into a release verdict. This page is a map, not a new
 source of truth: for the actual decision hierarchy and rules, see
@@ -89,6 +89,8 @@ in the [README](README.md#scope-and-honest-limits).
 | `a11y_release_gate` | MCP tool | Verify & govern | Evaluates a component against the seven required gates and returns a PASS / BLOCKED verdict, backed by hash-verified browser-audit evidence. |
 | `a11y_manifest_record` | MCP tool | Verify & govern | Persists a component's gate verdict, evidence, provenance, and API surface to the library manifest — repo state you commit. |
 | `a11y_library_status` | MCP tool | Verify & govern | Rolls the manifest up into a library-level view: pass/blocked counts, tier distribution, missing evidence, exception health. |
+| `a11y_build_acr` | MCP tool | Verify & govern | Builds a draft Accessibility Conformance Report (VPAT 2.5, WCAG 2.2 A/AA) from Malimbe's checks of 1 to 20 pages, or from saved results, and decides each criterion's level from the evidence its remarks are written from. Every level shows whether automation or a reviewer decided it. Writes the draft, HTML and a tagged PDF under `.malimbeba/acr/`. |
+| `a11y_acr_set_level` | MCP tool | Verify & govern | Records a reviewer's level and reason for one criterion of an ACR draft (or returns it to Malimbe's level); the report keeps both. The ACR page in `malimbeba-ui` (`/acr.html`) does the same for a person. |
 | `a11y_browser_check` | MCP tool | Verify & govern | Reports whether browser-backed audits are ready to run, and the one-line fix if not. Run before either path needs a real browser. |
 
 **Generate** produces new or changed UI. **Audit** checks UI that already

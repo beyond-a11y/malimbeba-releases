@@ -79,7 +79,7 @@ function leadingSteps(input, kind, crawl, maxPages) {
     // fallback when a browser genuinely isn't available.
     return [
         `Run a11y_audit_axe with url="${target}" and scope="${kind}"${kind === "internal" ? spArg : ""}.`,
-        "If it cannot launch a browser, run: npx playwright install chromium — then try again, or fall back to a11y_audit_url (weaker: reads delivered HTML only, no source-pattern conformance).",
+        "If it cannot launch a browser, run: malimbeba-doctor --fix (installs Chromium) — then try again, or fall back to a11y_audit_url (weaker: reads delivered HTML only, no source-pattern conformance).",
     ];
 }
 function toolsFor(kind, crawl) {

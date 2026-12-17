@@ -630,14 +630,19 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
     else { runAuditThroughBridge(s); }
   }
   async function runAuditThroughBridge(s) {
+    // The audit bridge answers only its own page, so a copy opened from disk cannot call it.
+    if (window.location.protocol === "file:") {
+      setStatus("To run audits here, start the UI with malimbeba-ui (or npm run ui) and open http://127.0.0.1:4173/.");
+      return;
+    }
     setStatus("Running the audit…");
     var button = $("run-btn");
     button.disabled = true;
     try {
-      var bridgeUrl = window.location.protocol === "file:"
-        ? "http://127.0.0.1:4173/api/audit"
-        : "/api/audit";
-      var response = await fetch(bridgeUrl, {
+      if (window.location.protocol === "file:") {
+        throw new Error("This copy was opened as a file. Run malimbeba-ui, then open http://127.0.0.1:4173/ to run audits here.");
+      }
+      var response = await fetch("/api/audit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -654,7 +659,7 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
       setStatus("Audit complete — report returned below.");
     } catch (error) {
       setStatus(error && error.message === "Failed to fetch"
-        ? "Start the UI bridge with npm run ui, then try again."
+        ? "Start the Malimbe page with malimbeba-ui, then try again."
         : (error && error.message ? error.message : "The audit bridge could not be reached."));
     } finally {
       button.disabled = false;

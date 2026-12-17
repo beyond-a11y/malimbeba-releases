@@ -17,6 +17,28 @@ const InputSchema = z
     response_format: z.enum(["markdown", "json"]).default("markdown"),
 })
     .strict();
+/** One page, audited as a11y_audit_url does. */
+export async function runUrlAudit(url, render, ruleIds) {
+    const fetched = await obtainHtml(url, render);
+    if (!fetched.ok || !fetched.html) {
+        return {
+            ok: false,
+            message: `Could not audit ${url}: ${fetched.error || "fetch failed"} (status ${fetched.status}).`,
+            payload: { url, finalUrl: fetched.finalUrl, status: fetched.status, ok: false, error: fetched.error },
+        };
+    }
+    const result = addRenderedResults(auditHtml(fetched.html, ruleIds), fetched, true, ruleIds);
+    return {
+        ok: true,
+        markdown: urlAuditToMarkdown(url, fetched.finalUrl, result),
+        payload: {
+            url, finalUrl: fetched.finalUrl, status: fetched.status, ok: true,
+            renderMode: fetched.mode,
+            ...(fetched.degradedReason ? { degradedReason: fetched.degradedReason } : {}),
+            result,
+        },
+    };
+}
 export function registerAuditUrlTool(server) {
     server.registerTool("a11y_audit_url", {
         title: "Audit a live URL for accessibility",
@@ -34,30 +56,11 @@ Returns (json): { url, finalUrl, status, ok, renderMode, degradedReason?, error?
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     }, async (args) => {
         const { url, rule_ids, response_format, render } = InputSchema.parse(args);
-        const fetched = await obtainHtml(url, render);
-        if (!fetched.ok || !fetched.html) {
-            const payload = { url, finalUrl: fetched.finalUrl, status: fetched.status, ok: false, error: fetched.error };
-            return {
-                content: [{ type: "text", text: `Could not audit ${url}: ${fetched.error || "fetch failed"} (status ${fetched.status}).` }],
-                structuredContent: payload,
-            };
-        }
-        const result = addRenderedResults(auditHtml(fetched.html, rule_ids), fetched, true, rule_ids);
-        const payload = {
-            url, finalUrl: fetched.finalUrl, status: fetched.status, ok: true,
-            renderMode: fetched.mode,
-            ...(fetched.degradedReason ? { degradedReason: fetched.degradedReason } : {}),
-            result,
-        };
-        if (response_format === "json") {
-            return {
-                content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
-                structuredContent: payload,
-            };
-        }
+        const run = await runUrlAudit(url, render, rule_ids);
+        const text = run.ok && response_format !== "json" ? run.markdown : run.ok ? JSON.stringify(run.payload, null, 2) : run.message;
         return {
-            content: [{ type: "text", text: urlAuditToMarkdown(url, fetched.finalUrl, result) }],
-            structuredContent: payload,
+            content: [{ type: "text", text }],
+            structuredContent: run.payload,
         };
     });
 }

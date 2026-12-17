@@ -1,6 +1,6 @@
 {
   "name": "malimbeba",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "description": "Malimbe by Beyond-A11y — build accessible components and audit live sites and unhosted code against WCAG 2.2 Level A and AA, right inside your agentic coding tool.",
   "type": "module",
   "bin": {
@@ -17,7 +17,9 @@
     "ui": "node ui/server.mjs",
     "dev": "tsc --watch",
     "smoke": "node dist/smoke.js",
-    "prepack": "npm run build",
+    "prepack": "npm run build && node scripts/third-party-notices.mjs",
+    "notices": "node scripts/third-party-notices.mjs",
+    "sbom": "node scripts/sbom.mjs",
     "prepublishOnly": "cross-env MALIMBEBA_SKILLS_REQUIRE_KEY=1 npm run build",
     "test": "npm run build && node --test test/*.test.js",
     "test:browser": "npm run build && cross-env MALIMBEBA_BROWSER_TESTS=1 node --test test/*.test.js",
@@ -40,11 +42,12 @@
   ],
   "license": "SEE LICENSE IN LICENSE",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.12.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "axe-core": "^4.12.1",
     "he": "^1.2.0",
-    "node-html-parser": "^7.0.1",
-    "zod": "^3.24.1"
+    "node-html-parser": "^9.0.22",
+    "undici": "^6.29.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
@@ -64,6 +67,8 @@
     "LICENSE",
     "NOTICE",
     "README.md",
+    "SECURITY.md",
+    "THIRD-PARTY-NOTICES",
     "TUTORIAL.md",
     "WORKFLOWS.md",
     "components/README.md",

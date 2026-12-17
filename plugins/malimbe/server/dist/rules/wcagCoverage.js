@@ -57,6 +57,24 @@ export const WCAG_COVERAGE = [
     { criterion: "4.1.2", name: "Name, Role, Value", level: "A", when: "always", automated: `${AXE}: names, roles, states and ARIA validity of controls.`, check: "Operate custom widgets with a screen reader: name, role and state are announced and update." },
     { criterion: "4.1.3", name: "Status Messages", level: "AA", when: "always", automated: "a11y_audit_status_messages and a11y_audit_announcements watch for live updates (run them separately).", check: "Messages like \"added to cart\" or \"3 results\" are announced without moving focus." },
 ];
+const NONE = [];
+export const CHECKS_BY_CRITERION = {
+    "1.1.1": ["axe"], "1.2.1": NONE, "1.2.2": ["axe"], "1.2.3": NONE, "1.2.4": NONE, "1.2.5": NONE,
+    "1.3.1": ["axe"], "1.3.2": ["readingOrder"], "1.3.3": NONE, "1.3.4": ["axe"], "1.3.5": ["axe"],
+    "1.4.1": ["axe", "rendered"], "1.4.2": ["axe"], "1.4.3": ["axe", "rendered"], "1.4.4": ["axe"], "1.4.5": NONE,
+    "1.4.10": ["rendered"], "1.4.11": ["rendered"], "1.4.12": ["axe"], "1.4.13": NONE,
+    "2.1.1": ["keyboard"], "2.1.2": ["keyboard"], "2.1.4": NONE, "2.2.1": ["axe"], "2.2.2": ["axe"], "2.3.1": NONE,
+    "2.4.1": ["axe"], "2.4.2": ["axe"], "2.4.3": ["keyboard"], "2.4.4": ["axe"], "2.4.5": NONE, "2.4.6": ["axe"],
+    "2.4.7": ["rendered"], "2.4.11": NONE, "2.5.1": NONE, "2.5.2": NONE, "2.5.3": ["axe"], "2.5.4": NONE,
+    "2.5.7": NONE, "2.5.8": ["axe", "rendered"], "3.1.1": ["axe"], "3.1.2": ["axe"],
+    "3.2.1": NONE, "3.2.2": NONE, "3.2.3": ["consistency"], "3.2.4": ["consistency"], "3.2.6": NONE,
+    "3.3.1": NONE, "3.3.2": ["axe"], "3.3.3": NONE, "3.3.4": NONE, "3.3.7": NONE, "3.3.8": NONE,
+    "4.1.2": ["axe"], "4.1.3": ["statusMessages"],
+};
+/** The coverage entry for a criterion, or undefined for one not in WCAG 2.2 A/AA. */
+export function coverageFor(criterion) {
+    return WCAG_COVERAGE.find((c) => c.criterion === criterion);
+}
 /**
  * The criteria a person must still check on this page. Without facts (no
  * browser rendered the page) relevance is unknown, so every criterion is listed.

@@ -19,9 +19,9 @@ Desktop can launch it too; those have not been tested end to end.
 
 Malimbe is a product of **Beyond-A11y, LLC** — [beyond-a11y.com](https://beyond-a11y.com).
 
-## Getting the beta
+## Getting started
 
-Install from npm, then check your beta status:
+Install from npm, then check your license status:
 ```bash
 npm install -g malimbeba
 malimbeba-license status
@@ -29,13 +29,40 @@ malimbeba-license status
 Get the free 30-day trial code (a $0 order) or a paid plan on the
 [Malimbe product page](https://www.beyond-a11y.com/product-page/malimbe-by-beyond-a11y).
 
-The 30-day beta starts on first launch, not on download.
+The 30-day trial starts on first launch, not on download.
 
-**Offline or no npm registry access?** Download `malimbeba-0.8.2.tgz` from the public
-[Malimbe releases](https://github.com/beyond-a11y/malimbeba-releases/releases) page and
-install that file instead: `npm install -g ./malimbeba-0.8.2.tgz`. The same page has a
-Claude Desktop bundle, and that repository also holds the Claude Code plugin. The source
-repository is private.
+**Windows PowerShell:** if `npm` or `malimbeba-license` says running scripts is disabled on
+this system, PowerShell's execution policy is blocking npm's `.ps1` wrappers. Run the
+commands from Command Prompt (`cmd`), or allow local scripts for your account once:
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+**macOS or Linux, `EACCES` on `npm install -g`:** don't use `sudo`. Give npm a global
+folder you own, then install again:
+```bash
+npm config set prefix ~/.npm-global
+export PATH="$HOME/.npm-global/bin:$PATH"   # add this line to your shell profile too
+```
+
+**Upgrade or roll back** with npm: `npm install -g malimbeba@latest` to upgrade,
+`npm install -g malimbeba@<version>` (for example the version you had before) to go back.
+Your validation code and trial stay in `~/.malimbeba`, which an upgrade does not touch.
+Without registry access, install the offline tarball of the version you want (below).
+
+**Offline or no npm registry access?** From the public
+[Malimbe releases](https://github.com/beyond-a11y/malimbeba-releases/releases) page, download
+`malimbeba-0.9.0-offline.tgz`. It carries every dependency, so npm installs it without
+contacting the registry:
+```bash
+npm install -g --offline ./malimbeba-0.9.0-offline.tgz
+```
+The plain `malimbeba-0.9.0.tgz` on that page is the npm package; installing it downloads its
+dependencies (about 100 packages) from the registry. For Claude Desktop, `malimbeba-0.9.0.mcpb`
+on the same page also carries its dependencies; open it with Claude Desktop. With no internet
+access Malimbe cannot download a browser for its rendered audits, so point it at an installed
+one: `A11Y_BROWSER_CHANNEL=msedge` or `A11Y_BROWSER_PATH` (see CONFIG.md), then run
+`malimbeba-doctor` to check. Each release also carries a CycloneDX SBOM
+(`malimbeba-0.9.0.cdx.json`) and the third-party notices for every dependency. The releases
+repository also holds the Claude Code plugin. The source repository is private.
 
 After purchase, activate the validation code sent to you:
 ```bash
@@ -46,11 +73,20 @@ configuration. `malimbeba-license status` shows the days left when a code has an
 date.
 
 **Subscriptions renew by themselves.** A code for a monthly or annual plan stays
-active while the plan is paid. Once the paid period is over, Malimbe sends the code,
-and nothing else, to Beyond-A11y to confirm the renewal. If your network blocks that
-check, the code still works for 7 days after the paid period; write to
-info@beyond-a11y.com for the next code by email. `malimbeba-license renew` checks on
+active while the plan is paid. Once the paid period is over, Malimbe sends the code and
+the computer's anonymous fingerprint to Beyond-A11y to confirm the renewal. The check goes to
+`malimbeba-licensing-webhook.vercel.app` over HTTPS (port 443) and uses `HTTPS_PROXY`
+when set; it is the only host renewal needs. If your network blocks it, the code still works
+for 7 days after the paid period. Write to info@beyond-a11y.com for the next code by
+email and run `malimbeba-license activate <code>`. `malimbeba-license renew` checks on
 demand.
+
+**One code works on up to two computers**, for one person. When you activate a subscription code, Malimbe
+checks with Beyond-A11y that no more than two computers use it. It sends the code and an
+anonymous fingerprint of the computer. To replace a computer, run
+`malimbeba-license release` on the old one first. If a computer can't connect, the code
+works for 7 days; `malimbeba-license computer <code>` then shows how to get one that
+needs no connection. Trial codes are not tied to a computer and are never sent.
 
 **The Skills need a validation code.** The Skills (see What's included) are
 encrypted inside the package and open only with a validation code issued on or
@@ -72,10 +108,17 @@ malimbeba-ui
 and open **http://127.0.0.1:4173** in any browser. It's a local-only server
 that runs WCAG 2.2 A+AA audits (axe-core, in a headless browser) directly from
 the page, with no agent in the loop. Malimbe sends no telemetry. With a subscription
-code it confirms each renewal online, sending only that code. The browser it
+code it checks the code online at activation and each renewal. The browser it
 starts loads the pages you audit, and an installed Chrome or Edge can make its own
 background requests to its maker. Tested on Windows and Linux; not tested on
 macOS. Stop it with Ctrl+C.
+
+### Company networks and security review
+
+Behind a proxy or TLS inspection, set `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY` and
+`NODE_EXTRA_CA_CERTS`. [CONFIG.md](CONFIG.md) lists every environment variable;
+[SECURITY.md](SECURITY.md) lists every outbound connection, what Malimbe stores and where,
+and how to report a vulnerability.
 
 ---
 
@@ -143,7 +186,7 @@ system browser, or provision one on request via `malimbeba doctor --fix`.
 
 ## What's included
 
-- **MCP server** — Node/TypeScript, launched over stdio (see Getting the beta, above).
+- **MCP server** — Node/TypeScript, launched over stdio (see Getting started, above).
 - **Skills** — `accessible-ui-design`, `ux-best-practices`,
   `accessible-component-authoring`,
   `accessibility-auditing`, `audit-reporting`, and
@@ -151,7 +194,7 @@ system browser, or provision one on request via `malimbeba doctor --fix`.
   resources (`a11y://skills` lists them; `a11y://skills/<name>` is one Skill)
   and as prompts. They are not installed as files; their text is encrypted in
   the package and opens only with a validation code issued on or after
-  2026-12-12 (the free trial code or a paid one; see Getting the beta). A
+  2026-12-12 (the free trial code or a paid one; see Getting started). A
   seventh, `malimbeba-dev`
   (build, test, review-gate, and release workflow), is for work on Malimbe's
   own source and is not served. The Skills encode the decision
@@ -204,13 +247,23 @@ These are stated plainly because a tool that overclaims is worse than no tool.
 
 ## Status
 
-**Early access — v0.8.2 (beta).** The engine, gates, Skills, UIs, and reference
+**v0.9.0.** The engine, gates, Skills, UIs, and reference
 component are built and tested; the API may still evolve ahead of a 1.0 release.
+
+## Support
+
+Email **info@beyond-a11y.com**, Monday to Friday, 9 to 5 Eastern. We aim to release
+fixes within the same week. Fixes ship in the newest version, so update to get them.
+
+**Security problems:** email the same address with "Security" in the subject. They go
+to the founder and are answered as soon as possible. Please don't report them in
+public first.
 
 ## License
 
-Proprietary. **Malimbe by Beyond-A11y, LLC.** Provided under an evaluation
-license — see the `LICENSE` file for terms. Not for redistribution.
+Proprietary. **Malimbe by Beyond-A11y, LLC.** The 30-day trial is covered by the
+`LICENSE` file. Paid plans are covered by the subscription terms shown with the plan
+at checkout, with one activation code for each purchased seat. Not for redistribution.
 
 ---
 

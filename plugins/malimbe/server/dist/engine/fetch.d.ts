@@ -14,6 +14,8 @@ export interface FetchResult {
     /** Set-Cookie header values; callers keep cookie NAMES only. */
     setCookies?: string[];
 }
+/** The static fetch reads at most this much of a page; real pages are far smaller. */
+export declare const MAX_PAGE_BYTES: number;
 /** Fetch a URL and return its HTML (only for http/https, HTML content types). */
 export declare function fetchHtml(url: string, timeoutMs?: number): Promise<FetchResult>;
 /** Extract same-origin, http(s), de-duplicated page links from a document. */

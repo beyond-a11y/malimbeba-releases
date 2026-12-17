@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { classifyTarget, runAxeAudit } from "../engine/axe.js";
-import { createAuditEvidence, persistAuditEvidence } from "../engine/evidence.js";
+import { createAuditEvidence, saveAuditEvidence } from "../engine/evidence.js";
 import { buildReport, reportToMarkdown } from "../engine/report.js";
 const InputSchema = z
     .object({
@@ -65,12 +65,12 @@ Returns (json): { url, scope, standard, engine, scannedAt, totals, bySeverity, b
         }
         const report = buildReport(run);
         const evidence = createAuditEvidence(report, run, { kind: "deployed", ref: url });
-        const evidenceRef = persistAuditEvidence(evidence);
+        const saved = saveAuditEvidence(evidence);
         // Say plainly when the audited page is not on the site that was asked for.
         const landedNote = run.offSite
             ? `> **Redirected off-site:** ${url} landed on ${run.finalUrl} (${run.offSite}). These results describe that page, not ${new URL(url).hostname}.\n\n`
             : run.finalUrl ? `Resolved to ${run.finalUrl}.\n\n` : "";
-        const withEvidence = { ...report, ...(run.finalUrl ? { finalUrl: run.finalUrl } : {}), ...(run.offSite ? { offSite: run.offSite } : {}), evidence: { auditId: evidence.auditId, reportDigest: evidence.reportDigest, evidenceRef, policy: evidence.policy, malimbebaVersion: evidence.malimbebaVersion } };
+        const withEvidence = { ...report, ...(run.finalUrl ? { finalUrl: run.finalUrl } : {}), ...(run.offSite ? { offSite: run.offSite } : {}), evidence: saved.evidence };
         const structured = withEvidence;
         if (response_format === "json") {
             return {
@@ -79,7 +79,7 @@ Returns (json): { url, scope, standard, engine, scannedAt, totals, bySeverity, b
             };
         }
         return {
-            content: [{ type: "text", text: `${landedNote}${reportToMarkdown(report)}\n\n**Evidence:** \`${evidenceRef}\` · audit ID \`${evidence.auditId}\`` }],
+            content: [{ type: "text", text: `${landedNote}${reportToMarkdown(report)}\n\n${saved.markdown}` }],
             structuredContent: structured,
         };
     });

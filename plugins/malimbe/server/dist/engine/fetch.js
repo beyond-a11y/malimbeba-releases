@@ -4,10 +4,41 @@ import { humanChecksFor } from "../rules/wcagCoverage.js";
 import { auditHtml } from "./audit.js";
 import { offSiteHost, renderPage } from "./render.js";
 import { assertUrlAllowed } from "./ssrfGuard.js";
+import { outboundFetch } from "./outbound.js";
+import { explainNetworkError } from "./net.js";
 import { detectChallenge, unauditableReason } from "./challenge.js";
 import { detectStack, pickHeaders, staticStackEvidence } from "./stack.js";
 const HARD_PAGE_CAP = 20;
 const MAX_REDIRECTS = 10;
+/** The static fetch reads at most this much of a page; real pages are far smaller. */
+export const MAX_PAGE_BYTES = 10 * 1024 * 1024;
+class PageTooLargeError extends Error {
+}
+/** The response body as text, refusing past MAX_PAGE_BYTES instead of holding it all in memory. */
+async function readCapped(res) {
+    const declared = Number(res.headers.get("content-length"));
+    if (declared > MAX_PAGE_BYTES) {
+        await res.body?.cancel().catch(() => undefined);
+        throw new PageTooLargeError();
+    }
+    if (!res.body)
+        return "";
+    const chunks = [];
+    let total = 0;
+    const reader = res.body.getReader();
+    for (;;) {
+        const { done, value } = await reader.read();
+        if (done)
+            break;
+        total += value.byteLength;
+        if (total > MAX_PAGE_BYTES) {
+            await reader.cancel().catch(() => undefined);
+            throw new PageTooLargeError();
+        }
+        chunks.push(value);
+    }
+    return Buffer.concat(chunks).toString("utf8");
+}
 /**
  * fetch() with `redirect: "follow"` never lets the caller see intermediate
  * hops, so a public URL that redirects to a blocked host would sail
@@ -18,7 +49,7 @@ async function fetchFollowingRedirects(start, init) {
     let current = start;
     for (let i = 0; i <= MAX_REDIRECTS; i++) {
         assertUrlAllowed(current.href);
-        const res = await fetch(current.href, { ...init, redirect: "manual" });
+        const res = await outboundFetch(current.href, { ...init, redirect: "manual" });
         const isRedirect = res.status >= 300 && res.status < 400 && res.headers.has("location");
         if (!isRedirect)
             return { res, finalUrl: current.href };
@@ -29,6 +60,17 @@ async function fetchFollowingRedirects(start, init) {
         current = next;
     }
     throw new Error("Too many redirects");
+}
+/** Why the static fetch failed, in words that name the fix. */
+function fetchErrorMessage(e, url) {
+    if (e instanceof PageTooLargeError) {
+        return `The page is larger than ${MAX_PAGE_BYTES / 1024 / 1024} MB, so the static fetch stopped reading it. Audit it with a browser (render "browser") instead.`;
+    }
+    const message = e?.message ?? "";
+    // Malimbe's own refusals (blocked host, redirect protocol, too many redirects) are already plain.
+    if (/^(Refused:|Redirected to unsupported protocol|Too many redirects)/.test(message))
+        return message;
+    return explainNetworkError(e, url);
 }
 function stripHash(u) {
     try {
@@ -59,11 +101,15 @@ export async function fetchHtml(url, timeoutMs = 10000) {
             signal: ctrl.signal,
             headers: { "user-agent": "accessibility-mcp-server/0.2 (+a11y-audit)" },
         });
+        if (res.status === 407) {
+            await res.body?.cancel().catch(() => undefined);
+            return { url, finalUrl, status: 407, ok: false, html: "", error: explainNetworkError(new Error("Proxy response (407)"), url) };
+        }
         const ct = res.headers.get("content-type") || "";
         if (!/html/i.test(ct)) {
             return { url, finalUrl, status: res.status, ok: false, html: "", error: `Non-HTML content-type: ${ct || "unknown"}` };
         }
-        const html = await res.text();
+        const html = await readCapped(res);
         // A bot-protection challenge is not the site, even with HTTP 200.
         if (detectChallenge(html)) {
             return { url, finalUrl, status: res.status, ok: false, html: "", error: unauditableReason(res.status, html) };
@@ -73,15 +119,7 @@ export async function fetchHtml(url, timeoutMs = 10000) {
         return { url, finalUrl, status: res.status, ok: res.ok, html, headers: pickHeaders(res.headers), setCookies };
     }
     catch (e) {
-        const err = e;
-        return {
-            url,
-            finalUrl: url,
-            status: 0,
-            ok: false,
-            html: "",
-            error: err?.name === "AbortError" ? "Request timed out" : err?.message || "Fetch failed",
-        };
+        return { url, finalUrl: url, status: 0, ok: false, html: "", error: fetchErrorMessage(e, url) };
     }
     finally {
         clearTimeout(timer);

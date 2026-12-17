@@ -1,3 +1,4 @@
+import { outboundFetch } from "./outbound.js";
 // Blocks requests to cloud-provider instance-metadata services and other
 // endpoints that should never legitimately be an accessibility-audit
 // target — shared by the static-fetch path (fetch.ts, including redirect
@@ -20,6 +21,7 @@
 // which is a larger change than this fix scope. Worth doing if this
 // server is ever exposed to less-trusted input than "an agent the user is
 // already running locally."
+import { explainNetworkError } from "./net.js";
 /** Exact hostnames/IPs used by cloud metadata services across major providers. */
 const BLOCKED_HOSTNAMES = new Set([
     "169.254.169.254", // AWS, Azure (IMDS), DigitalOcean, Oracle Cloud, and most others
@@ -106,11 +108,18 @@ export async function assertRedirectChainAllowed(url, timeoutMs = 10000) {
     try {
         for (let i = 0; i <= MAX_REDIRECT_HOPS; i++) {
             assertUrlAllowed(current.href);
-            const res = await fetch(current.href, {
-                redirect: "manual",
-                signal: ctrl.signal,
-                headers: { "user-agent": "accessibility-mcp-server/0.2 (+a11y-audit)" },
-            });
+            let res;
+            try {
+                res = await outboundFetch(current.href, {
+                    redirect: "manual",
+                    signal: ctrl.signal,
+                    headers: { "user-agent": "accessibility-mcp-server/0.2 (+a11y-audit)" },
+                });
+            }
+            catch (e) {
+                // Still a refusal: an unchecked chain is never handed to the browser.
+                throw new Error(explainNetworkError(e, current.href), { cause: e });
+            }
             try {
                 await res.body?.cancel();
             }

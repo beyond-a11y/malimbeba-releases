@@ -24,7 +24,7 @@ The tools need no configuration during the 30-day trial, which starts at first l
 
 ## Privacy Policy
 
-Malimbe runs on your computer. It sends no telemetry and has no account or sign-in. It contacts the URLs you ask it to audit. With a subscription code it also confirms each renewal online, sending only that code. It stores its trial start date, your validation code if you add one, and audit evidence files in a local `.malimbeba` folder. Full policy: https://beyond-a11y.github.io/malimbeba-releases/privacy/
+Malimbe runs on your computer. It sends no telemetry and has no account or sign-in. It contacts the URLs you ask it to audit. With a subscription code it also checks that code online at activation and each renewal, sending the code and an anonymous fingerprint of the computer. It stores its trial start date, your validation code if you add one, and audit evidence files in a local `.malimbeba` folder. Full policy: https://beyond-a11y.github.io/malimbeba-releases/privacy/
 
 ## Support
 

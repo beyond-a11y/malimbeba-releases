@@ -1,9 +1,13 @@
 // Local licensing is a courtesy gate, not DRM: the package is inspectable and copyable.
 import { verify } from "node:crypto";
+import { computerFingerprint } from "./computer.js";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 const EVAL_DAYS = 30;
+/** The one place to get a trial code or a plan; every licence message links here. */
+export const PRODUCT_PAGE = "https://www.beyond-a11y.com/product-page/malimbe-by-beyond-a11y";
+export const ACTIVATE_COMMAND = "malimbeba-license activate <validation-code>";
 const PRODUCT_ID = "malimbeba";
 const LICENSE_PUBLIC_KEY = `-----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEA6KYt9e/ps3oaDkJVL8RZNzCNt4nYi1G8yUdfz7+FVSU=
@@ -17,7 +21,13 @@ export function saveRenewedCode(directory, code) {
     mkdirSync(directory, { recursive: true });
     writeFileSync(join(directory, RENEWED_FILE), code.trim(), "utf8");
 }
-/** The renewed code, when it continues the same subscription for longer than `code` does. */
+/** Days a subscription code works before the license service has tied it to this computer. */
+const CONFIRM_DAYS = 7;
+const onAnotherComputer = (license, computer) => license.computer !== undefined && license.computer !== (computer ?? computerFingerprint(license.licenseId));
+/**
+ * The code the license service sent back, when it continues the same subscription and is for this
+ * computer. One copied here from another computer is ignored.
+ */
 function laterRenewal(directory, code, options) {
     let renewed;
     try {
@@ -28,8 +38,10 @@ function laterRenewal(directory, code, options) {
     }
     const current = verifyLicenseCode(code, options).license;
     const next = verifyLicenseCode(renewed, options).license;
-    const continues = current?.subscription !== undefined && next?.subscription === current.subscription;
-    return continues && (next?.expiresAt ?? 0) > (current?.expiresAt ?? 0) ? renewed : code;
+    const continues = current?.subscription !== undefined && next?.subscription === current.subscription && next.licenseId === current.licenseId;
+    if (!continues || onAnotherComputer(next, options.computer))
+        return code;
+    return (next.expiresAt ?? 0) >= (current.expiresAt ?? 0) ? renewed : code;
 }
 /** The code in force: given, from the environment, or activated; with its latest renewal. */
 export function currentLicenseCode(options = {}) {
@@ -88,6 +100,8 @@ function acceptanceTime(directory, license, now) {
     }
     return now;
 }
+const OTHER_COMPUTER_MESSAGE = "this code was made for a different computer. Activate the code from your purchase email instead.";
+export const IN_USE_MESSAGE = "this code is already in use on two computers, which is the most one code allows. To use it here, run malimbeba-license release on one of them. If you no longer have them, write to info@beyond-a11y.com. Codes for more computers: https://www.beyond-a11y.com/product-page/malimbe-by-beyond-a11y";
 export function verifyLicenseCode(code, options = {}) {
     const parts = code.trim().split(".");
     if (parts.length !== 2 || !parts[0] || !parts[1]) {
@@ -132,15 +146,24 @@ export function getEntitlement(options = {}) {
                 return { allowed: true, licensed: true, remainingDays: 0, message: "Paid license validated.", license };
             }
             if (license.subscription) {
+                const refused = (message) => ({ allowed: false, licensed: false, remainingDays: 0, message: `Malimbe by Beyond-A11y — ${message}` });
+                if (onAnotherComputer(license, options.computer))
+                    return refused(OTHER_COMPUTER_MESSAGE);
+                const unconfirmed = license.computer === undefined;
+                const confirmBy = acceptanceTime(directory, license, now) + CONFIRM_DAYS * DAY_MS;
+                if (unconfirmed && now >= confirmBy && now < license.expiresAt) {
+                    return refused("this code has not been confirmed online within 7 days. Connect to the internet and start Malimbe again. On a computer that cannot connect, run malimbeba-license computer for the next step.");
+                }
                 if (now < license.expiresAt) {
                     const until = new Date(license.expiresAt).toISOString().slice(0, 10);
                     const days = Math.ceil((license.expiresAt - now) / DAY_MS);
+                    const seat = license.seat && license.seats ? `, seat ${license.seat} of ${license.seats}` : "";
                     return {
-                        allowed: true, licensed: true, remainingDays: days, license,
-                        message: `Subscription active. It renews by itself while your plan is paid; this code works until ${until}.`,
+                        allowed: true, licensed: true, remainingDays: days, license, ...(unconfirmed ? { unconfirmed } : {}),
+                        message: `Subscription active${seat}. It renews by itself while your plan is paid; this code works until ${until}.`,
                     };
                 }
-                const ended = "Malimbe by Beyond-A11y — your subscription has ended, or its renewal could not be confirmed online. If your plan is paid, connect to the internet and start Malimbe again, or write to info@beyond-a11y.com for a new code. Plans: https://www.beyond-a11y.com/product-page/malimbe-by-beyond-a11y";
+                const ended = `Malimbe by Beyond-A11y — your subscription has ended, or its renewal could not be confirmed online. If your plan is paid, connect to the internet and start Malimbe again, or write to info@beyond-a11y.com for a new code. Plans: ${PRODUCT_PAGE}`;
                 return { allowed: false, licensed: false, remainingDays: 0, message: ended };
             }
             const termEnds = acceptanceTime(directory, license, now) + (license.expiresAt - license.issuedAt);
@@ -164,9 +187,19 @@ export function getEntitlement(options = {}) {
     const remainingDays = EVAL_DAYS - elapsedDays;
     const invalidCode = codeProblem ? ` Validation code not accepted: ${codeProblem}` : "";
     const message = remainingDays > 0
-        ? `Malimbe by Beyond-A11y — 30-day beta: ${remainingDays} day${remainingDays === 1 ? "" : "s"} left.${invalidCode} A paid validation code is required after the beta. https://github.com/beyond-a11y/malimbeba-releases`
-        : `Malimbe by Beyond-A11y — the 30-day beta has ended. Activate a paid validation code to continue.${invalidCode} https://beyond-a11y.com`;
+        ? `Malimbe by Beyond-A11y — 30-day trial: ${remainingDays} day${remainingDays === 1 ? "" : "s"} left.${invalidCode} A paid validation code is required after the trial. ${PRODUCT_PAGE}`
+        : `Malimbe by Beyond-A11y — the 30-day trial has ended. Activate a paid validation code to continue.${invalidCode} ${PRODUCT_PAGE}`;
     return { allowed: remainingDays > 0, licensed: false, remainingDays, message };
+}
+/**
+ * What a tool, resource or UI route answers when the entitlement does not allow use: the licence
+ * message, where to get a code, and how to activate it (enterprise plan decision 3).
+ */
+export function licenceRequiredMessage(entitlement, where = "mcp") {
+    const link = entitlement.message.includes(PRODUCT_PAGE) ? "" : ` Get a code: ${PRODUCT_PAGE}`;
+    // malimbeba-ui reads the licence on every request; the MCP server reads it once, at start.
+    const then = where === "ui" ? "then reload this page" : "then restart Malimbe (or your editor)";
+    return `${entitlement.message}${link} To activate a code, run: ${ACTIVATE_COMMAND}, ${then}.`;
 }
 export function activateLicenseCode(code, options = {}) {
     const verification = verifyLicenseCode(code, { publicKey: options.publicKey, now: options.now });
@@ -176,7 +209,8 @@ export function activateLicenseCode(code, options = {}) {
         const directory = options.directory ?? configDir();
         mkdirSync(directory, { recursive: true });
         writeFileSync(join(directory, "license-key"), code.trim(), "utf8");
-        recordActivation(directory, verification.license.licenseId, options.now ?? Date.now());
+        // Keeps the first date for the same license: activating again must not restart its clock.
+        acceptanceTime(directory, verification.license, options.now ?? Date.now());
         return { valid: true, message: "Validation code activated for this user account." };
     }
     catch {

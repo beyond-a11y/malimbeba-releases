@@ -5,7 +5,7 @@ their accompanying session conversation. The walkthrough starts Malimbe, asks
 an agent to build a reusable carousel, checks the working demo, and requests
 an accessibility report and the HTML.
 
-Malimbe is an early-access accessibility engine. It helps you build and review
+Malimbe is an accessibility engine. It helps you build and review
 accessible UI; an automated pass is evidence about the checks performed, not a
 guarantee that a component is fully accessible.
 
@@ -14,15 +14,19 @@ guarantee that a component is fully accessible.
 ### With an AI coding agent (MCP)
 
 1. Install Node.js 20 or newer.
-2. Download the latest `.tgz` from the
-   [Malimbe releases page](https://github.com/beyond-a11y/malimbeba-releases/releases).
-3. Install the downloaded tarball from your terminal:
+2. Install Malimbe from npm:
 
    ```sh
-   npm install -g ./malimbeba-<version>.tgz
+   npm install -g malimbeba
    ```
 
-4. Check beta status, then run the setup check:
+3. With no access to the npm registry, download `malimbeba-<version>-offline.tgz` from the
+   [Malimbe releases page](https://github.com/beyond-a11y/malimbeba-releases/releases)
+   instead and run `npm install -g --offline ./malimbeba-<version>-offline.tgz`. If
+   PowerShell says running scripts is disabled, or npm reports `EACCES`, see the install
+   notes in [`README.md`](README.md). Behind a company proxy, see [`CONFIG.md`](CONFIG.md).
+
+4. Check your license status, then run the setup check:
 
    ```sh
    malimbeba-license status

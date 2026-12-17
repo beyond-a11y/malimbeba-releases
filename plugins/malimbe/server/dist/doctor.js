@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { resolveBrowser } from "./engine/browser.js";
+import { resolveAndProbe } from "./engine/browser.js";
 import { SERVER_VERSION } from "./constants.js";
 /**
  * Preflight: report whether Malimbe by Beyond-A11y can run browser-dependent audits, and how
- * to fix it if not. Reports by default; pass --fix (or --install) to auto-run
- * `playwright install chromium`. --json for machine-readable output.
+ * to fix it if not. It starts and closes the browser, so "Ready" means it really runs.
+ * Reports by default; pass --fix (or --install) to install Chromium with the bundled
+ * playwright-core. --json for machine-readable output.
  *
  *   node dist/doctor.js            # status only
  *   node dist/doctor.js --fix      # provision a browser if none is found
@@ -30,7 +31,7 @@ const mcpConfig = {
     },
 };
 const uiHint = "Prefer a browser only, with no coding agent? Run `malimbeba-ui` and open http://127.0.0.1:4173";
-const res = await resolveBrowser({ autoInstall: fix });
+const res = await resolveAndProbe({ autoInstall: fix });
 if (json) {
     console.log(JSON.stringify({ version: SERVER_VERSION, mcpConfig, uiHint, ...res }, null, 2));
     process.exit(res.usable ? 0 : 1);

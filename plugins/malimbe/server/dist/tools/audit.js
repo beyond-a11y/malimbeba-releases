@@ -20,10 +20,16 @@ const InputSchema = z
         .describe("Output format: 'markdown' for a readable report or 'json' for structured findings."),
 })
     .strict();
+/** Markup, audited as a11y_audit_html does. */
+export function runHtmlAudit(html, ruleIds) {
+    // Static analysis: say the rendered checks did not run, and list every
+    // criterion a person must check (what the page contains is unknown).
+    return { ...auditHtml(html, ruleIds), review: [RENDERED_CHECKS_NOT_RUN], humanChecks: humanChecksFor(undefined) };
+}
 export function registerAuditTool(server) {
     server.registerTool("a11y_audit_html", {
         title: "Audit HTML for accessibility",
-        description: `Audit an HTML document or fragment against a WCAG 2.1 A/AA static ruleset and return violations with success-criteria references and concrete fixes.
+        description: `Audit an HTML document or fragment against a WCAG 2.2 A/AA static ruleset and return violations with success-criteria references and concrete fixes.
 
 Use this to TEST existing UI (a component's rendered output, a page's source, or generated markup) before shipping.
 
@@ -44,9 +50,7 @@ Scope: this is static analysis. It catches missing names, labels, roles, structu
         },
     }, async (args) => {
         const { html, rule_ids, response_format } = InputSchema.parse(args);
-        // Static analysis: say the rendered checks did not run, and list every
-        // criterion a person must check (what the page contains is unknown).
-        const result = { ...auditHtml(html, rule_ids), review: [RENDERED_CHECKS_NOT_RUN], humanChecks: humanChecksFor(undefined) };
+        const result = runHtmlAudit(html, rule_ids);
         const structured = result;
         if (response_format === "json") {
             return {

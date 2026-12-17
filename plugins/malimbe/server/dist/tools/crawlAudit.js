@@ -25,6 +25,16 @@ const InputSchema = z
     response_format: z.enum(["markdown", "json"]).default("markdown"),
 })
     .strict();
+/** A crawl, audited and aggregated as a11y_crawl_audit does. */
+export async function runCrawlAudit(url, maxPages, render, ruleIds) {
+    const pages = await crawlAudit(url, maxPages, ruleIds, render);
+    const aggregate = aggregateCrawl(pages, maxPages);
+    const stack = summarizeCrawlStacks(pages);
+    const humanChecks = humanChecksFor(mergeFacts(pages.filter((p) => p.ok && p.result).map((p) => p.result.facts)));
+    const payload = { start: url, aggregate, stack, humanChecks, pages: pages.map(({ stack: _s, ...rest }) => rest) };
+    const markdown = [crawlToMarkdown(url, pages, aggregate), crawlStackToMarkdown(stack), crawlHumanCheckMarkdown(pages, humanChecks)].filter(Boolean).join("\n\n");
+    return { payload, markdown };
+}
 export function registerCrawlAuditTool(server) {
     server.registerTool("a11y_crawl_audit", {
         title: "Crawl and audit a site (up to 20 pages)",
@@ -49,20 +59,10 @@ Returns (json): { start, humanChecks: [{ criterion, name, level, automated, chec
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     }, async (args) => {
         const { url, max_pages, rule_ids, response_format, render } = InputSchema.parse(args);
-        const pages = await crawlAudit(url, max_pages, rule_ids, render);
-        const aggregate = aggregateCrawl(pages, max_pages);
-        const stack = summarizeCrawlStacks(pages);
-        const humanChecks = humanChecksFor(mergeFacts(pages.filter((p) => p.ok && p.result).map((p) => p.result.facts)));
-        const payload = { start: url, aggregate, stack, humanChecks, pages: pages.map(({ stack: _s, ...rest }) => rest) };
-        if (response_format === "json") {
-            return {
-                content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
-                structuredContent: payload,
-            };
-        }
+        const run = await runCrawlAudit(url, max_pages, render, rule_ids);
         return {
-            content: [{ type: "text", text: [crawlToMarkdown(url, pages, aggregate), crawlStackToMarkdown(stack), crawlHumanCheckMarkdown(pages, humanChecks)].filter(Boolean).join("\n\n") }],
-            structuredContent: payload,
+            content: [{ type: "text", text: response_format === "json" ? JSON.stringify(run.payload, null, 2) : run.markdown }],
+            structuredContent: run.payload,
         };
     });
 }

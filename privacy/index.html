@@ -26,10 +26,10 @@
 <header><p><a href="../">Malimbe by Beyond-A11y</a></p></header>
 <main id="main">
 <h1>Privacy policy</h1>
-<p class="muted">Applies to the Malimbe MCP server, its plugins and its Skills. Last updated December 15, 2026.</p>
+<p class="muted">Applies to the Malimbe MCP server, its plugins and its Skills. Last updated December 17, 2026.</p>
 
 <h2>Summary</h2>
-<p>Malimbe runs on your computer. It has no account, no sign-in and no telemetry. Beyond-A11y, LLC does not receive your source code, your prompts, the pages you audit or your audit results. If you pay by subscription, Malimbe confirms each renewal online by sending your validation code, and nothing else.</p>
+<p>Malimbe runs on your computer. It has no account, no sign-in and no telemetry. Beyond-A11y, LLC does not receive your source code, your prompts, the pages you audit or your audit results. If you pay by subscription, Malimbe checks your validation code online when you activate it and at each renewal, sending the code and an anonymous fingerprint of your computer.</p>
 
 <h2>What Malimbe stores, and where</h2>
 <p>Malimbe keeps these files on your computer, in a <code>.malimbeba</code> folder in your user profile or your project:</p>
@@ -44,7 +44,7 @@
 <h2>What Malimbe sends over the network</h2>
 <ul>
   <li><strong>Pages you ask it to audit.</strong> Malimbe requests the URLs you give it, the way a browser would. Those sites, and any third-party services they load, see a normal page visit from your network address.</li>
-  <li><strong>Subscription check, only with a subscription code.</strong> When the period you paid for is over, Malimbe sends your validation code over HTTPS to Beyond-A11y's licensing service at <code>malimbeba-licensing-webhook.vercel.app</code>, which confirms with our store that your plan is still paid and returns a renewed code. The code identifies your subscription. The request holds no name, email address, page or audit result. The service sees the network address the request comes from and uses it only to limit repeated requests; the hosting provider, Vercel, keeps its own logs. Malimbe never makes this check during the free trial or with any other kind of code.</li>
+  <li><strong>Subscription check, only with a subscription code.</strong> When you activate the code, and again when each period you paid for is over, Malimbe sends your validation code and a fingerprint of your computer over HTTPS to Beyond-A11y's licensing service at <code>malimbeba-licensing-webhook.vercel.app</code>, which confirms with our store that your plan is still paid and returns a code for that computer. The fingerprint is a one-way hash of the id your operating system gives the computer, mixed with your license id. It lets us keep each code to two computers, and we cannot turn it back into that id. We store it with the license id and the date for as long as the code is in use on that computer. Running <code>malimbeba-license release</code> deletes it. The code identifies your subscription. The request holds no name, email address, page or audit result. The service sees the network address the request comes from and uses it only to limit repeated requests; the hosting provider, Vercel, keeps its own logs. Malimbe never makes this check during the free trial or with any other kind of code.</li>
   <li><strong>Browser download, only if you turn it on.</strong> If you run the automatic browser install, the browser is downloaded from Playwright's servers.</li>
 </ul>
 <p>Malimbe itself makes no other network requests. The browser it starts is your own installed Chrome or Edge, or Playwright's Chromium. That browser can make its own background requests to its maker, such as update and clock checks. Malimbe does not control or read them.</p>

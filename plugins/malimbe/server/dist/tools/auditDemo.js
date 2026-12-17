@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { serveDemo, loadSourceFiles } from "../engine/demo.js";
 import { runAxeAudit } from "../engine/axe.js";
-import { createAuditEvidence, persistAuditEvidence } from "../engine/evidence.js";
+import { createAuditEvidence, saveAuditEvidence } from "../engine/evidence.js";
 import { buildReport, reportToMarkdown } from "../engine/report.js";
 import { auditHtml } from "../engine/audit.js";
 import { RENDERED_CHECKS_NOT_RUN } from "../engine/fetch.js";
@@ -106,7 +106,7 @@ Returns (json): a full audit report { url, scope:'internal', standard, totals, b
                 const md = `# Demo audit (static fallback) — served at ${demo.url}\n\n` +
                     `A browser was not available, so this is a static audit of the supplied markup, not a rendered axe scan.\n` +
                     `_${run.error}_\n\n` +
-                    `Findings: ${staticAudit.summary.total} (static ruleset). For the full WCAG 2.2 A+AA scan, install a browser: npx playwright install chromium.\n\n` +
+                    `Findings: ${staticAudit.summary.total} (static ruleset). For the full WCAG 2.2 A+AA scan, run \`malimbeba-doctor --fix\` to install Chromium, or set A11Y_BROWSER_PATH to an installed Chrome or Edge.\n\n` +
                     humanCheckMarkdown(staticAudit.review, staticAudit.humanChecks);
                 return {
                     content: [{ type: "text", text: a.response_format === "json" ? JSON.stringify(payload, null, 2) : md }],
@@ -115,11 +115,11 @@ Returns (json): a full audit report { url, scope:'internal', standard, totals, b
             }
             const report = buildReport(run);
             const evidence = createAuditEvidence(report, run, { kind: "pasted", ref: null });
-            const evidenceRef = persistAuditEvidence(evidence);
-            const withMeta = { ...report, servedFrom: demo.url, renderMode: "browser", loadErrors, evidence: { auditId: evidence.auditId, reportDigest: evidence.reportDigest, evidenceRef, policy: evidence.policy, malimbebaVersion: evidence.malimbebaVersion } };
+            const saved = saveAuditEvidence(evidence);
+            const withMeta = { ...report, servedFrom: demo.url, renderMode: "browser", loadErrors, evidence: saved.evidence };
             const md = `_Served unhosted code at ${demo.url} for this scan._\n\n` +
                 reportToMarkdown(report) +
-                `\n\n**Evidence:** \`${evidenceRef}\` · audit ID \`${evidence.auditId}\`` +
+                `\n\n${saved.markdown}` +
                 (loadErrors.length ? `\n\n**Asset load warnings:**\n${loadErrors.map((e) => `- ${e}`).join("\n")}` : "");
             return {
                 content: [{ type: "text", text: a.response_format === "json" ? JSON.stringify(withMeta, null, 2) : md }],

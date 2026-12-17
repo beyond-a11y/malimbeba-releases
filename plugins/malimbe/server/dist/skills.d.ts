@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { type SkillsDecryptFailure } from "./skillsCrypto.js";
-import type { Entitlement } from "./trial.js";
+import { type Entitlement } from "./trial.js";
 /**
  * The Skills, served by the server instead of shipped as loose files. Their bodies are encrypted in
  * the package (owner decision, 2026-12-12: "Encrypt the blob. Give nothing away.") and can be read

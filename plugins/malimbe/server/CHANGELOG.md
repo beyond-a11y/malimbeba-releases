@@ -1,10 +1,58 @@
 # Changelog
 
 All notable changes to Malimbe by Beyond-A11y (`malimbeba`) are documented here.
-This project is distributed as early-access software; the API may evolve
-ahead of a 1.0 release.
+The API may evolve ahead of a 1.0 release.
 
 ## [Unreleased]
+
+## [0.9.0] -- 2026-12-17 (security fixes for the local page and the audit browser; company networks; conformance reports; two computers per code)
+
+- New: Accessibility Conformance Reports. `a11y_build_acr` builds a VPAT 2.5 (WCAG 2.2 A/AA) draft from Malimbe's
+  checks of 1 to 20 pages (a11y_audit_url in a browser, keyboard walk, reading order, status messages), or from saved
+  json results, and decides every Conformance Level from the same evidence its Remarks and Explanations are written
+  from: a WCAG failure on most pages is Does Not Support, on fewer Partially Supports; form and sign-in criteria with
+  none on any page are Not Applicable (media criteria stay Not Evaluated: a player that loads on click is not seen); criteria no Malimbe check covers, or whose check did not run on every page,
+  are Not Evaluated; otherwise Supports. Review prompts never lower a level. Each level shows its basis (Malimbe's
+  automated checks, or a reviewer) and the report is marked Draft while any level rests on automation alone.
+  `a11y_acr_set_level` and the new ACR page in `malimbeba-ui` (`/acr.html`) record a reviewer's level with a required
+  reason; the automatic level stays in the remark. Output: `.malimbeba/acr/<id>.json`, `.html` and a tagged `.pdf`.
+  The UI's ACR routes accept changes only as same-origin JSON and send no cross-origin header.
+- Security: `malimbeba-ui` ran an audit for any website open in the same browser, and let that site read the result.
+  Audits are now accepted only from the page itself, and the server answers only to 127.0.0.1 and localhost.
+- Security: the audit browser now runs with Chrome's sandbox on. **Action for containers and root accounts:** set
+  `A11Y_BROWSER_NO_SANDBOX=1`, or browser audits stop with a message that says so.
+- Security: updated zod, node-html-parser and the MCP SDK; `npm audit` reports no known vulnerabilities.
+- New: `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` apply to page audits, the audit browser and the subscription check.
+- New: `MALIMBEBA_NO_RENEWAL=1` turns the online subscription check off.
+- Changed: Malimbe is no longer labelled a beta. The 30-day trial works as before.
+- New: a subscription code works on up to two computers. Malimbe confirms it online at activation, sending the code and an
+  anonymous fingerprint of the computer. `malimbeba-license release` moves it; `computer` and `offline-code` cover
+  computers that cannot connect. Trial and lifetime codes are not affected.
+- New: a multi-seat plan has one code per seat, and `malimbeba-license status` shows which seat a code is.
+- Changed: the Build page opened as a file no longer runs audits; open it through `malimbeba-ui`.
+- New: behind TLS inspection, Malimbe trusts `NODE_EXTRA_CA_CERTS`. A network, proxy or certificate failure says
+  what failed and which setting fixes it (proxy sign-in, untrusted company certificate, unknown host) instead of
+  "fetch failed". The audit browser treats `NO_PROXY` entries as covering subdomains, as Malimbe's own requests
+  do, and `NO_PROXY=*` turns the proxy off. The static fetch stops at 10 MB.
+- Fix: when the browser cannot start, the message gives Playwright's reason (not installed, blocked by policy,
+  sandbox, crashed), and `malimbeba-doctor` and `a11y_browser_check` start the browser before saying Ready.
+  Chromium is installed with the bundled `playwright-core`, never with `npx`; the demo audit and audit prompt
+  name `malimbeba-doctor --fix`. A crash closes the browser.
+- Changed: without a valid licence or trial the MCP server starts, and every tool answers with the licence
+  message, the product page and the activation command, instead of the server exiting before the editor
+  can show why. `malimbeba-ui` applies the same gate. Licence messages link only the product page.
+- Fix: every POST to `malimbeba-ui` must be same-origin JSON, and it sends no `Access-Control-Allow-Origin`.
+  A busy port says so and names `MALIMBEBA_UI_PORT`.
+- Fix: a failure to save evidence never loses the audit. Evidence goes to `MALIMBEBA_EVIDENCE_DIR`, else
+  `<project>/.malimbeba/evidence`, else the configuration folder's `evidence/`; if none can be written, the
+  result comes back with "Evidence not saved: <reason>".
+- Supply chain: each release carries an offline tarball with its dependencies inside, a CycloneDX SBOM and
+  THIRD-PARTY-NOTICES. CI fails on high or critical production advisories.
+- Docs: CONFIG.md lists every environment variable; new SECURITY.md lists every outbound connection
+  (including the license host, `malimbeba-licensing-webhook.vercel.app`, port 443), what is stored where,
+  the UI's protections and how to report a vulnerability, and says the evidence hash is an integrity check,
+  not a signature. README: license host and manual activation, PowerShell execution policy, npm prefix
+  without `sudo`, upgrade and rollback.
 
 ## [0.8.2] -- 2026-12-16 (WCAG 2.4.7: focus rings that animate in or are drawn by a wrapper are no longer reported missing)
 
