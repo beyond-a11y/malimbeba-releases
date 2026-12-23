@@ -2,6 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { type RenderPreference } from "../engine/fetch.js";
 import type { RenderMode } from "../engine/render.js";
 import type { AuditResult } from "../types.js";
+import { type Standards } from "../rules/standards.js";
 export type UrlAuditRun = {
     ok: false;
     message: string;
@@ -26,5 +27,5 @@ export type UrlAuditRun = {
     };
 };
 /** One page, audited as a11y_audit_url does. */
-export declare function runUrlAudit(url: string, render: RenderPreference, ruleIds?: string[]): Promise<UrlAuditRun>;
+export declare function runUrlAudit(url: string, render: RenderPreference, ruleIds?: string[], standards?: Standards): Promise<UrlAuditRun>;
 export declare function registerAuditUrlTool(server: McpServer): void;

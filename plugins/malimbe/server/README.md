@@ -50,18 +50,18 @@ Without registry access, install the offline tarball of the version you want (be
 
 **Offline or no npm registry access?** From the public
 [Malimbe releases](https://github.com/beyond-a11y/malimbeba-releases/releases) page, download
-`malimbeba-0.9.0-offline.tgz`. It carries every dependency, so npm installs it without
+`malimbeba-0.10.0-offline.tgz`. It carries every dependency, so npm installs it without
 contacting the registry:
 ```bash
-npm install -g --offline ./malimbeba-0.9.0-offline.tgz
+npm install -g --offline ./malimbeba-0.10.0-offline.tgz
 ```
-The plain `malimbeba-0.9.0.tgz` on that page is the npm package; installing it downloads its
-dependencies (about 100 packages) from the registry. For Claude Desktop, `malimbeba-0.9.0.mcpb`
+The plain `malimbeba-0.10.0.tgz` on that page is the npm package; installing it downloads its
+dependencies (about 100 packages) from the registry. For Claude Desktop, `malimbeba-0.10.0.mcpb`
 on the same page also carries its dependencies; open it with Claude Desktop. With no internet
 access Malimbe cannot download a browser for its rendered audits, so point it at an installed
 one: `A11Y_BROWSER_CHANNEL=msedge` or `A11Y_BROWSER_PATH` (see CONFIG.md), then run
 `malimbeba-doctor` to check. Each release also carries a CycloneDX SBOM
-(`malimbeba-0.9.0.cdx.json`) and the third-party notices for every dependency. The releases
+(`malimbeba-0.10.0.cdx.json`) and the third-party notices for every dependency. The releases
 repository also holds the Claude Code plugin. The source repository is private.
 
 After purchase, activate the validation code sent to you:
@@ -155,7 +155,9 @@ files from your repo.
 Malimbe runs an axe-core audit of record (WCAG 2.2 A + AA) in a real browser,
 plus static rules for cases a scanner can catch on its own. It can crawl a site
 same-origin (up to 20 pages), and review *unhosted* component code before it is
-ever deployed.
+ever deployed. Reports can also map findings to EN 301 549 (V4.1.1, or V3.2.1),
+alone or together with WCAG; the clauses Malimbe has no check for are listed
+for a person (see AUDIT-COVERAGE.md).
 
 **Govern** — Enforce a definition of done across a whole design system: seven
 required quality gates, three component risk tiers, a manifest of what has
@@ -247,7 +249,7 @@ These are stated plainly because a tool that overclaims is worse than no tool.
 
 ## Status
 
-**v0.9.0.** The engine, gates, Skills, UIs, and reference
+**v0.10.0.** The engine, gates, Skills, UIs, and reference
 component are built and tested; the API may still evolve ahead of a 1.0 release.
 
 ## Support

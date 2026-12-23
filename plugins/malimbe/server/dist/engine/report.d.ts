@@ -1,12 +1,15 @@
 import type { AxeRunResult, AxeViolation, PatternGap } from "./axe.js";
 import { type StackReport } from "./stack.js";
 import type { HumanCheck, ReviewItem } from "../types.js";
+import { type EnRow, type StandardsInfo } from "../rules/en301549.js";
 export type Severity = "critical" | "serious" | "moderate" | "minor";
 export interface CriterionRow {
     criterion: string;
     violations: number;
     instances: number;
     rules: string[];
+    /** The EN 301 549 clause for this criterion, when the audit reports against EN 301 549. */
+    en?: string;
     /** Instance counts by detected origin, when any element was attributed. */
     origins?: OriginCount[];
 }
@@ -20,6 +23,8 @@ export interface RuleSummary {
     help: string;
     instances: number;
     criteria: string[];
+    /** EN 301 549 clauses for criteria, when the audit reports against EN 301 549. */
+    en?: string[];
     origins?: OriginCount[];
 }
 export type ConfidenceBand = "High" | "Moderate" | "Low" | "Very low";
@@ -76,6 +81,10 @@ export interface AuditReport {
     review?: ReviewItem[];
     /** WCAG criteria a person must still check on this page. */
     humanChecks?: HumanCheck[];
+    /** The standards reported against, when EN 301 549 is one of them. */
+    standards?: StandardsInfo;
+    /** EN 301 549 clauses Malimbe has no check for: a person assesses them. */
+    enClauses?: EnRow[];
 }
 /**
  * Confidence that a user relying on assistive technology can navigate the page

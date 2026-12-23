@@ -27,7 +27,7 @@ const BuildSchema = z
     pages: z.array(PageSchema).min(1).max(20).describe("The pages, in report order. Give url for a live run, or key with results_dir."),
     results_dir: z.string().optional().describe("Build from saved JSON results (<key>__a11y_audit_url.json, _keyboard, _reading_order, _status_messages) instead of loading the pages."),
     id: z.string().optional().describe("Draft id; default from the title. Rebuilding an existing id keeps its reviewer levels."),
-    pdf: z.boolean().default(true).describe("Also print a tagged PDF (needs a browser)."),
+    pdf: z.boolean().default(true).describe("Also print a tagged PDF (PDF/UA-1; needs a browser)."),
     response_format: z.enum(["markdown", "json"]).default("markdown"),
 })
     .strict();
@@ -80,7 +80,7 @@ Per page it runs a11y_audit_url (browser: axe-core, Malimbe's rules, rendered ch
 
 Levels: a WCAG failure on most pages = Does Not Support, on fewer = Partially Supports; a form or sign-in criterion with none on any page = Not Applicable (media criteria stay Not Evaluated: players loaded on click are not seen); a criterion no Malimbe check covers, or whose check did not run on every page = Not Evaluated; otherwise Supports (no known defects from the checks named). Review prompts never lower a level. Every level shows its basis; until a reviewer decides a row with a11y_acr_set_level (or the ACR page in malimbeba-ui), it rests on automated checks alone, and the report says so. A clean automated result is necessary, not sufficient.
 
-Writes .malimbeba/acr/<id>.json (draft), <id>.html and, with a browser, a tagged <id>.pdf.`,
+Writes .malimbeba/acr/<id>.json (draft), <id>.html and, with a browser, a tagged <id>.pdf that passes veraPDF's PDF/UA-1 checks (the machine-checkable part; a person still reads it with a screen reader).`,
         inputSchema: BuildSchema.shape,
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     }, async (raw) => {

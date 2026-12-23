@@ -5,6 +5,8 @@ import { runRuntimeChecks } from "./runtimeChecks.js";
 import { runAxeForRender } from "./axeFindings.js";
 export { withTimeout };
 import { collectStackEvidence } from "./stack.js";
+import { finishTaggedPdf } from "./pdfUa.js";
+import { writeFileSync } from "node:fs";
 const LAUNCH_TIMEOUT_MS = 15_000;
 const OP_TIMEOUT_MS = 15_000;
 const LOAD_GRACE_MS = 15_000;
@@ -180,6 +182,8 @@ export async function browserVersion() {
 /**
  * Print an HTML document (Malimbe's own, e.g. an ACR) to a tagged PDF. No network:
  * every request from the page is aborted. Returns false when no browser is available.
+ * Chrome's tags alone fail PDF/UA-1, so finishTaggedPdf adds what they lack (XMP, a RoleMap, LBody,
+ * link Contents, Artifact backgrounds); test/pdf-ua.test.js holds the result to veraPDF's PDF/UA-1 rules.
  */
 export async function htmlToPdf(html, path) {
     const b = await getBrowser();
@@ -189,7 +193,17 @@ export async function htmlToPdf(html, path) {
     try {
         await page.route("**/*", (route) => route.abort("blockedbyclient"));
         await withTimeout(page.setContent(html, { waitUntil: "load" }), OP_PDF_TIMEOUT_MS, "ACR page load");
-        await withTimeout(page.pdf({ path, format: "Letter", printBackground: true, tagged: true, outline: true, margin: { top: "0.6in", bottom: "0.6in", left: "0.6in", right: "0.6in" } }), OP_PDF_TIMEOUT_MS, "PDF print");
+        const shown = await page.evaluate(() => ({
+            title: document.title,
+            lang: document.documentElement.lang,
+            links: Array.from(document.querySelectorAll("a[href]")).map((a) => {
+                const raw = a.getAttribute("href") ?? "";
+                const name = (a.getAttribute("aria-label") || a.innerText || a.getAttribute("title") || "").replace(/\s+/g, " ").trim();
+                return { href: raw.startsWith("#") ? raw : a.href, name };
+            }),
+        }));
+        const printed = await withTimeout(page.pdf({ format: "Letter", printBackground: true, tagged: true, outline: true, margin: { top: "0.6in", bottom: "0.6in", left: "0.6in", right: "0.6in" } }), OP_PDF_TIMEOUT_MS, "PDF print");
+        writeFileSync(path, await finishTaggedPdf(printed, { links: shown.links, title: shown.title, lang: shown.lang }));
         return true;
     }
     finally {

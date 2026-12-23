@@ -181,10 +181,14 @@ export function describeLaunchError(error) {
         .replace(/^browserType\.launch(?:PersistentContext)?: /, "")
         .split(/\r?\n/)
         .map((l) => l.trim())
-        .filter((l) => l && !/[╔╗╚╝║═]/.test(l) && !/^=+/.test(l) && !/^Call log:?$/i.test(l));
+        .filter((l) => l && !/[╔╗╚╝║═]/.test(l) && !/^=+/.test(l) && !/^Call log:?$/i.test(l))
+        // Playwright's call log ("- <launching> /path/chrome --no-sandbox ...") repeats the command line; it is
+        // not the reason, and its --no-sandbox flag would make every failure look like a sandbox problem.
+        .filter((l) => !/^- </.test(l));
     const joined = lines.slice(0, LAUNCH_ERROR_LINES).join(" ").slice(0, LAUNCH_ERROR_CHARS);
     const text = /[.!?]$/.test(joined) ? joined : `${joined}.`;
-    if (/sandbox/i.test(raw)) {
+    const reason = lines.join("\n");
+    if (/sandbox/i.test(reason)) {
         return `The browser was found but its security sandbox could not start: ${text} This is usual when running as root or in a container. Run Malimbe as an ordinary user or, where the container itself is the protection, set A11Y_BROWSER_NO_SANDBOX=1.`;
     }
     if (/Executable doesn't exist|is not found at|is not installed|Unsupported chromium channel|ENOENT/i.test(raw)) {

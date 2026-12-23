@@ -20,7 +20,8 @@ export function policyFingerprint() {
     return sha256({ policyVersion: POLICY_VERSION, enforcement: ENFORCEMENT_PRINCIPLES, nonNegotiables: NON_NEGOTIABLES, gates: REQUIRED_GATES, tiers: RISK_TIERS, provenance: PROVENANCE_TIERS });
 }
 function findingsFrom(run) {
-    const axeFindings = run.violations.map((violation) => ({
+    // An EN 301 549-only report leaves some findings out; the release gate still has to see them.
+    const axeFindings = (run.allViolations ?? run.violations).map((violation) => ({
         impact: violation.impact,
         ruleId: violation.id,
         title: violation.help,

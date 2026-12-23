@@ -1,5 +1,6 @@
 import { stackToMarkdown } from "./stack.js";
 import { humanCheckMarkdown } from "../format.js";
+import { enClauseFor, enClausesFor, leftOutText } from "../rules/en301549.js";
 /** Rules whose failure typically prevents a task outright, not merely degrades it. */
 const TASK_BLOCKING = new Set([
     "button-name", "link-name", "input-button-name", "label", "form-field-multiple-labels",
@@ -246,6 +247,7 @@ export function buildReport(run) {
     const names = new Map((run.stack?.detections ?? []).map((d) => [d.id, d.name]));
     const totalsBySeverity = emptySeverity();
     const instancesBySeverity = emptySeverity();
+    const edition = run.standards?.en?.edition;
     let instances = 0;
     for (const v of run.violations) {
         const n = v.nodes.length || 1;
@@ -254,7 +256,8 @@ export function buildReport(run) {
         instancesBySeverity[v.impact] += n;
         const list = bySeverityMap.get(v.impact) ?? [];
         const origins = countOrigins(v, names);
-        list.push({ id: v.id, help: v.help, instances: n, criteria: v.criteria, ...(origins ? { origins } : {}) });
+        const en = edition ? enClausesFor(v.criteria, edition) : [];
+        list.push({ id: v.id, help: v.help, instances: n, criteria: v.criteria, ...(en.length ? { en } : {}), ...(origins ? { origins } : {}) });
         bySeverityMap.set(v.impact, list);
         const criteria = v.criteria.length ? v.criteria : ["(best practice — no single WCAG criterion)"];
         for (const c of criteria) {
@@ -270,7 +273,10 @@ export function buildReport(run) {
         .filter((s) => bySeverityMap.has(s))
         .map((s) => ({ severity: s, rules: (bySeverityMap.get(s) ?? []).sort((a, b) => b.instances - a.instances) }));
     const byCriterion = [...critMap.entries()]
-        .map(([criterion, r]) => ({ criterion, violations: r.violations, instances: r.instances, rules: [...r.rules], ...(r.origins.length ? { origins: r.origins } : {}) }))
+        .map(([criterion, r]) => {
+        const en = edition ? enClauseFor(criterion, edition) : undefined;
+        return { criterion, ...(en ? { en } : {}), violations: r.violations, instances: r.instances, rules: [...r.rules], ...(r.origins.length ? { origins: r.origins } : {}) };
+    })
         .sort((a, b) => {
         const aIsBestPractice = a.criterion === "(best practice — no single WCAG criterion)";
         const bIsBestPractice = b.criterion === "(best practice — no single WCAG criterion)";
@@ -281,12 +287,17 @@ export function buildReport(run) {
         return b.instances - a.instances;
     });
     const componentReviews = buildComponentReviews(run.violations, run.patternGaps);
-    const executiveSummary = buildExecutiveSummary(componentReviews, {
+    const summary = buildExecutiveSummary(componentReviews, {
         violationTypes: run.violations.length,
         instances,
         bySeverity: totalsBySeverity,
         instancesBySeverity,
     }, run.patternGaps.length);
+    const std = run.standards;
+    const executiveSummary = std?.leftOut
+        ? (run.violations.length || run.patternGaps.length ? summary : `No automated defects with a clause in ${std.en?.document} were detected.`) +
+            ` ${leftOutText(std)}`
+        : summary;
     return {
         url: run.url,
         scope: run.scope,
@@ -307,10 +318,13 @@ export function buildReport(run) {
         bySeverity,
         byCriterion,
         patternGaps: run.patternGaps,
-        confidence: rateConfidence(run.violations, run.patternGaps),
+        // About users, not a standard: findings an EN 301 549-only choice left out still count.
+        confidence: rateConfidence(run.allViolations ?? run.violations, run.patternGaps),
         ...(run.stack ? { stack: run.stack } : {}),
         ...(run.review ? { review: run.review } : {}),
         ...(run.humanChecks ? { humanChecks: run.humanChecks } : {}),
+        ...(run.standards ? { standards: run.standards } : {}),
+        ...(run.enClauses ? { enClauses: run.enClauses } : {}),
     };
 }
 function originText(origins) {
@@ -333,6 +347,7 @@ export function reportToMarkdown(r) {
         `Moderate ${t.bySeverity.moderate} (${t.instancesBySeverity.moderate}) · ` +
         `Minor ${t.bySeverity.minor} (${t.instancesBySeverity.minor})` +
         (r.scope === "internal" ? `\n- Source-pattern gaps: **${t.patternGaps}**` : "") +
+        (r.standards?.leftOut || r.standards?.reviewLeftOut ? `\n- ${leftOutText(r.standards)}` : "") +
         (r.review?.length ? `\n- **${r.review.length}** item(s) need a human check (see "Needs a human check" at the end): not counted as passes` : "");
     const conf = `\n\n## Task confidence: ${BAND_MARK[r.confidence.band]} ${r.confidence.band} (score ${r.confidence.score})\n` +
         `${r.confidence.rationale}\n` +
@@ -345,18 +360,22 @@ export function reportToMarkdown(r) {
             r.bySeverity
                 .map((g) => `\n### ${g.severity} (${g.rules.length} rule(s))\n` +
                 g.rules
-                    .map((x) => `- **${x.help}** \`${x.id}\` — ${x.instances} instance(s)${x.criteria.length ? ` · WCAG ${x.criteria.join(", ")}` : ""}${x.origins?.length ? ` · origin: ${originText(x.origins)}` : ""}`)
+                    .map((x) => `- **${x.help}** \`${x.id}\` — ${x.instances} instance(s)${x.criteria.length ? ` · WCAG ${x.criteria.join(", ")}` : ""}${x.en?.length ? ` · EN ${x.en.join(", ")}` : ""}${x.origins?.length ? ` · origin: ${originText(x.origins)}` : ""}`)
                     .join("\n"))
                 .join("\n")
         : "\n\n## Violations by severity\nNone detected.";
     const anyOrigin = r.byCriterion.some((c) => c.origins?.length);
+    const enCol = Boolean(r.standards?.en);
+    const critCell = (c) => (enCol ? `| ${c.criterion} | ${c.en ?? "—"} ` : `| ${c.criterion} `);
+    const critHead = enCol ? "| Criterion | EN 301 549 clause " : "| Criterion ";
+    const critRule = enCol ? "|---|---" : "|---";
     const crit = !r.byCriterion.length
         ? ""
         : anyOrigin
-            ? "\n\n## Violations by WCAG criterion\n\n| Criterion | Rules | Instances | Origin |\n|---|---|---|---|\n" +
-                r.byCriterion.map((c) => `| ${c.criterion} | ${c.rules.join(", ")} | ${c.instances} | ${originText(c.origins)} |`).join("\n")
-            : "\n\n## Violations by WCAG criterion\n\n| Criterion | Rules | Instances |\n|---|---|---|\n" +
-                r.byCriterion.map((c) => `| ${c.criterion} | ${c.rules.join(", ")} | ${c.instances} |`).join("\n");
+            ? `\n\n## Violations by WCAG criterion\n\n${critHead}| Rules | Instances | Origin |\n${critRule}|---|---|---|\n` +
+                r.byCriterion.map((c) => `${critCell(c)}| ${c.rules.join(", ")} | ${c.instances} | ${originText(c.origins)} |`).join("\n")
+            : `\n\n## Violations by WCAG criterion\n\n${critHead}| Rules | Instances |\n${critRule}|---|---|\n` +
+                r.byCriterion.map((c) => `${critCell(c)}| ${c.rules.join(", ")} | ${c.instances} |`).join("\n");
     const executive = `\n\n## Executive summary\n${r.executiveSummary}`;
     const componentReviews = r.componentReviews.length
         ? "\n\n## Deep-dive remediation plan\n" +
@@ -382,6 +401,6 @@ export function reportToMarkdown(r) {
         : "";
     const foot = "\n\n---\n_Automated results only. A clean scan is necessary, not sufficient: keyboard interaction flows, screen-reader output, and cognitive clarity require manual review._";
     const stack = r.stack ? `\n\n${stackToMarkdown(r.stack)}` : "";
-    const human = humanCheckMarkdown(r.review, r.humanChecks);
+    const human = humanCheckMarkdown(r.review, r.humanChecks, r.standards, r.enClauses);
     return head + conf + executive + stack + sev + crit + componentReviews + componentSummaries + gaps + (human ? `\n\n${human}` : "") + foot;
 }

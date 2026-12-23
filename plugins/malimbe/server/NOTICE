@@ -12,6 +12,7 @@ Third-party components are used under their respective licenses. Direct dependen
   - axe-core (MPL-2.0, by Deque Systems)
   - he (MIT)
   - node-html-parser (MIT)
+  - pdf-lib (MIT)
   - undici (MIT)
   - zod (MIT)
   - playwright-core (Apache-2.0; optional dependency)

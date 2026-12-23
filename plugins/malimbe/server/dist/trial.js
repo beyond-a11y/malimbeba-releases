@@ -46,8 +46,20 @@ function laterRenewal(directory, code, options) {
 /** The code in force: given, from the environment, or activated; with its latest renewal. */
 export function currentLicenseCode(options = {}) {
     const directory = options.directory ?? configDir();
-    const code = options.licenseCode?.trim() || process.env.MALIMBEBA_LICENSE_KEY?.trim() || savedLicenseCode(directory);
+    const code = options.licenseCode?.trim() || envLicenseCode() || savedLicenseCode(directory);
     return code ? laterRenewal(directory, code, options) : undefined;
+}
+/**
+ * MALIMBEBA_LICENSE_KEY, unless it is no code at all. Claude Desktop fills it from the package's optional
+ * "validation code" box and can pass the box's placeholder through unexpanded ("${user_config.license_key}")
+ * or, on Windows, a sensitive value still encrypted ("__encrypted__:..."). Either one would otherwise win
+ * over the code saved on this computer and make every tool refuse.
+ */
+function envLicenseCode() {
+    const value = process.env.MALIMBEBA_LICENSE_KEY?.trim();
+    if (!value || /^\$\{[^}]*\}$/.test(value) || value.startsWith("__encrypted__:"))
+        return undefined;
+    return value;
 }
 function savedLicenseCode(directory) {
     try {

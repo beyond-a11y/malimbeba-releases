@@ -2,7 +2,7 @@
 
 <!-- mcp-name: io.github.beyond-a11y/malimbe -->
 
-Malimbe builds accessible components and audits pages against WCAG 2.2 Level A and AA from inside your coding agent. It includes axe-core and static audits, site crawls, platform and overlay detection, keyboard, reading-order, accessible-name and status-message checks, accessible component and UX guidance, accessibility-primed prompt builders, unhosted demo audits, the release gate, the component library manifest, and practitioner Skills served by the server. Every tool is free for 30 days from first launch. The Skills also need a validation code, which is free for the trial. After the trial, a paid code is required. Runs locally. Audits only the URLs or code you give it.
+Malimbe builds accessible components and audits pages against WCAG 2.2 Level A and AA, and against the European standard EN 301 549 when you choose it, from inside your coding agent. It includes axe-core and static audits, site crawls, platform and overlay detection, keyboard, reading-order, accessible-name and status-message checks, accessible component and UX guidance, accessibility-primed prompt builders, unhosted demo audits, the release gate, the component library manifest, and practitioner Skills served by the server. Every tool is free for 30 days from first launch. The Skills also need a validation code, which is free for the trial. After the trial, a paid code is required. Runs locally. Audits only the URLs or code you give it.
 
 Malimbe is honest about limits: automated checks are necessary but not sufficient. Keyboard flows, screen-reader output and cognitive clarity still need manual, persona-based testing.
 
@@ -10,10 +10,10 @@ Malimbe is honest about limits: automated checks are necessary but not sufficien
 
 | Where | How |
 |---|---|
-| VS Code (GitHub Copilot) | Add `npx -y malimbeba@0.9.0` as an MCP server (or use the install link on the [Malimbe page](https://beyond-a11y.github.io/malimbeba-releases/)) |
+| VS Code (GitHub Copilot) | Add `npx -y malimbeba@0.10.0` as an MCP server (or use the install link on the [Malimbe page](https://beyond-a11y.github.io/malimbeba-releases/)) |
 | Claude Code | `/plugin marketplace add beyond-a11y/malimbeba-releases` then `/plugin install malimbe@beyond-a11y` |
-| Claude Desktop | Download `malimbeba-0.9.0.mcpb` from [the 0.9.0 release](https://github.com/beyond-a11y/malimbeba-releases/releases/tag/v0.9.0) and double-click it |
-| Cursor and any other MCP client | `npx -y malimbeba@0.9.0` |
+| Claude Desktop | Download `malimbeba-0.10.0.mcpb` from [the 0.10.0 release](https://github.com/beyond-a11y/malimbeba-releases/releases/tag/v0.10.0) and double-click it |
+| Cursor and any other MCP client | `npx -y malimbeba@0.10.0` |
 
 Requires Node.js 20 or later. Browser-based audits use an installed Chrome or Edge.
 

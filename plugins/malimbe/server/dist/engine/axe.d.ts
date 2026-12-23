@@ -1,5 +1,6 @@
 import { type FindingOrigin, type StackReport } from "./stack.js";
-import type { HumanCheck, ReviewItem } from "../types.js";
+import type { HumanCheck, PageFacts, ReviewItem } from "../types.js";
+import type { EnRow, StandardsInfo } from "../rules/en301549.js";
 /**
  * Tag set for full WCAG 2.2 conformance at Levels A and AA.
  * Includes every Level A and AA tag from 2.0, 2.1 and 2.2. "wcag22a" is
@@ -56,6 +57,14 @@ export interface AxeRunResult {
     review?: ReviewItem[];
     /** WCAG criteria a person must still check on this page. */
     humanChecks?: HumanCheck[];
+    /** What the rendered page contains, so the checks a person must do can be chosen again for another standard. */
+    facts?: PageFacts;
+    /** Every violation before an EN 301 549-only choice left some out: the release gate's evidence and the task confidence use these. */
+    allViolations?: AxeViolation[];
+    /** The standards reported against, when EN 301 549 is one of them (applyStandardsToRun). */
+    standards?: StandardsInfo;
+    /** EN 301 549 clauses Malimbe has no check for. */
+    enClauses?: EnRow[];
     error?: string;
 }
 /**

@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { crawlAudit } from "../engine/fetch.js";
 import { aggregateCrawl, crawlToMarkdown, crawlHumanCheckMarkdown } from "../format.js";
-import { humanChecksFor, mergeFacts } from "../rules/wcagCoverage.js";
+import { mergeFacts } from "../rules/wcagCoverage.js";
+import { applyStandardsToResult, enUncheckedClauses, humanChecksForStandards, leftOutText, standardsInfo } from "../rules/en301549.js";
+import { parseStandards, WCAG_ONLY } from "../rules/standards.js";
+import { standardsArgs } from "./standardsArgs.js";
 import { RULES } from "../rules/wcag-rules.js";
 import { crawlStackToMarkdown, summarizeCrawlStacks } from "../engine/stack.js";
 const InputSchema = z
@@ -22,17 +25,24 @@ const InputSchema = z
         .array(z.string())
         .optional()
         .describe(`Optional subset of rules. Available: ${RULES.map((r) => r.id).join(", ")}.`),
+    ...standardsArgs,
     response_format: z.enum(["markdown", "json"]).default("markdown"),
 })
     .strict();
 /** A crawl, audited and aggregated as a11y_crawl_audit does. */
-export async function runCrawlAudit(url, maxPages, render, ruleIds) {
-    const pages = await crawlAudit(url, maxPages, ruleIds, render);
+export async function runCrawlAudit(url, maxPages, render, ruleIds, standards = WCAG_ONLY) {
+    const crawled = await crawlAudit(url, maxPages, ruleIds, render);
+    const pages = standards.en ? crawled.map((p) => (p.ok && p.result ? { ...p, result: applyStandardsToResult(p.result, standards) } : p)) : crawled;
     const aggregate = aggregateCrawl(pages, maxPages);
     const stack = summarizeCrawlStacks(pages);
-    const humanChecks = humanChecksFor(mergeFacts(pages.filter((p) => p.ok && p.result).map((p) => p.result.facts)));
-    const payload = { start: url, aggregate, stack, humanChecks, pages: pages.map(({ stack: _s, ...rest }) => rest) };
-    const markdown = [crawlToMarkdown(url, pages, aggregate), crawlStackToMarkdown(stack), crawlHumanCheckMarkdown(pages, humanChecks)].filter(Boolean).join("\n\n");
+    const facts = mergeFacts(pages.filter((p) => p.ok && p.result).map((p) => p.result.facts));
+    const humanChecks = humanChecksForStandards(facts, standards);
+    const sum = (key) => pages.reduce((n, p) => n + (p.result?.standards?.[key] ?? 0), 0);
+    const info = standards.en ? standardsInfo(standards, sum("leftOut"), sum("reviewLeftOut")) : undefined;
+    const enClauses = standards.en ? enUncheckedClauses(standards.en, facts) : undefined;
+    const payload = { start: url, aggregate, stack, humanChecks, ...(info ? { standards: info, enClauses } : {}), pages: pages.map(({ stack: _s, ...rest }) => rest) };
+    const standardsLine = info ? `Standards: ${info.label}. ${leftOutText(info, "issue(s) across the pages")}`.trimEnd() : "";
+    const markdown = [crawlToMarkdown(url, pages, aggregate, info), standardsLine, crawlStackToMarkdown(stack), crawlHumanCheckMarkdown(pages, humanChecks, info, enClauses)].filter(Boolean).join("\n\n");
     return { payload, markdown };
 }
 export function registerCrawlAuditTool(server) {
@@ -48,6 +58,7 @@ Args:
   - url (string): starting page.
   - max_pages (1-20, default 20): page cap.
   - rule_ids (string[], optional): restrict to specific rules.
+  - wcag (boolean, default true) and en_301_549 ('off'|'4.1.1'|'3.2.1', default 'off'): the standards to report against, as in a11y_audit_url; the crawl adds standards and enClauses once.
   - response_format ('markdown'|'json'): default 'markdown'.
 
 Also reports what the site is built on (platform, framework, widgets, overlays), detected once per origin from the same page loads, plus any path whose stack differs (for example, a React app under one path of a CMS site).
@@ -58,8 +69,9 @@ Returns (json): { start, humanChecks: [{ criterion, name, level, automated, chec
         inputSchema: InputSchema.shape,
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     }, async (args) => {
-        const { url, max_pages, rule_ids, response_format, render } = InputSchema.parse(args);
-        const run = await runCrawlAudit(url, max_pages, render, rule_ids);
+        const { url, max_pages, rule_ids, response_format, render, wcag, en_301_549 } = InputSchema.parse(args);
+        const standards = parseStandards({ wcag, en_301_549 });
+        const run = await runCrawlAudit(url, max_pages, render, rule_ids, standards);
         return {
             content: [{ type: "text", text: response_format === "json" ? JSON.stringify(run.payload, null, 2) : run.markdown }],
             structuredContent: run.payload,

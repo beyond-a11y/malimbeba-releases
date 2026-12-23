@@ -1,3 +1,4 @@
+import type { EnRow, StandardsInfo } from "./rules/en301549.js";
 export type Impact = "critical" | "serious" | "moderate" | "minor";
 export type WcagLevel = "A" | "AA" | "AAA";
 /** A single machine-checkable accessibility rule. */
@@ -25,6 +26,8 @@ export interface Finding {
     selector: string;
     snippet: string;
     detail: string;
+    /** EN 301 549 clauses for `wcag`, when the audit reports against EN 301 549. */
+    en?: string[];
 }
 /**
  * Something on the page a person has to judge: the scan found it but cannot
@@ -63,6 +66,8 @@ export interface HumanCheck {
     automated: string;
     /** What a person must check. */
     check: string;
+    /** The EN 301 549 clause for this criterion, when the audit reports against EN 301 549. */
+    en?: string;
 }
 export interface AuditSummary {
     total: number;
@@ -85,6 +90,10 @@ export interface AuditResult {
         rulesRun: number;
         incomplete: number;
     };
+    /** The standards reported against, when EN 301 549 is one of them. */
+    standards?: StandardsInfo;
+    /** EN 301 549 clauses Malimbe has no check for: a person assesses them. */
+    enClauses?: EnRow[];
 }
 /** Keyboard interaction contract for a component pattern. */
 export interface KeyboardInteraction {

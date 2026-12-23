@@ -119,9 +119,18 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip { font-family: var(--mono); font-size: 11px; color: var(--ink); background: var(--chip); border-radius: 6px; padding: 4px 8px; }
   .chip b { font-weight: 700; }
+  /* The output column ends level with the options column (owner, 2026-12-23): the box takes the
+     height the options give it and scrolls inside, so a long report never stretches the page. */
+  .out-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; }
+  .out-panel { align-self: stretch; display: flex; flex-direction: column; min-width: 0; }
   pre.prompt {
-    margin: 0; padding: 18px 16px; font-family: var(--mono); font-size: 12.5px; line-height: 1.6;
-    white-space: pre-wrap; word-break: break-word; max-height: 62vh; overflow: auto; color: var(--code-color); background: var(--code-bg);
+    margin: 0; padding: 18px 18px; font-family: var(--mono); font-size: 15px; line-height: 1.6;
+    white-space: pre-wrap; word-break: break-word; flex: 1 1 0; height: 0; min-height: 360px; overflow: auto;
+    color: var(--code-color); background: var(--code-bg);
+  }
+  @media (max-width: 900px) {
+    /* One column: nothing beside the box to match, so it keeps a usable height of its own. */
+    pre.prompt { flex: none; height: 70vh; min-height: 320px; }
   }
   .btn {
     font: inherit; font-weight: 600; border: 1px solid transparent; border-radius: 8px; padding: 10px 16px;
@@ -336,6 +345,22 @@ input:focus-visible + .knot strong::before,input:focus-visible + .knot strong::a
               <span class="hint">For internal/repo targets: also check rendered widgets against this design-system's pattern (a11y_audit_axe's source_pattern).</span>
             </label>
           </fieldset>
+          <fieldset aria-describedby="std-hint std-error">
+            <legend>Standards to audit against</legend>
+            <label class="toggle"><input type="checkbox" id="std-wcag" checked>
+              <span>WCAG<small>WCAG 2.2, at the conformance level chosen below.</small></span></label>
+            <label class="toggle"><input type="checkbox" id="std-en">
+              <span>EN 301 549<small>The European standard. Each finding names its clause, and the report lists the clauses Malimbe has no check for.</small></span></label>
+            <label class="field" for="en-edition" id="en-edition-wrap" hidden>
+              <span>EN 301 549 edition</span>
+              <select id="en-edition" name="en-edition">
+                <option value="4.1.1" selected>V4.1.1 (2026-09), web clauses from WCAG 2.2</option>
+                <option value="3.2.1">V3.2.1 (2021-03), web clauses from WCAG 2.1</option>
+              </select>
+            </label>
+            <p class="hint" id="std-hint">Check both to audit against both. EN 301 549 alone leaves out findings whose criteria have no clause in that edition, and says how many.</p>
+            <p class="hint" id="std-error" role="alert"></p>
+          </fieldset>
         </div>
 
         <fieldset>
@@ -369,11 +394,11 @@ input:focus-visible + .knot strong::before,input:focus-visible + .knot strong::a
     </form>
 
     <!-- Output -->
-    <section class="panel" aria-labelledby="out-title">
+    <section class="panel out-panel" aria-labelledby="out-title">
       <h2 id="out-title" class="sr-only">Generated prompt</h2>
       <div class="out-head">
         <div class="chips" id="chips" aria-hidden="true"></div>
-        <div style="display:flex; gap:8px; align-items:center;">
+        <div class="out-actions">
           <span class="status" id="status" role="status" aria-live="polite"></span>
           <button type="submit" form="form" class="btn" id="run-btn" hidden>Run the audit</button>
           <button type="button" class="btn secondary" id="select-btn">Select all prompt content</button>
@@ -404,6 +429,7 @@ input:focus-visible + .knot strong::before,input:focus-visible + .knot strong::a
 import { CATALOG, CATALOG_INDEX, catalogLabel, TIER_LABEL } from "./generated/rules/catalog.js";
 import { buildPrompt, buildHandoffSpec, FRAMEWORK_NAMES, PLATFORM_NAMES, MAX_INLINE_IMAGE_DATA_URI_LENGTH } from "./generated/rules/promptBuilder.js";
 import { buildAuditPrompt } from "./generated/rules/auditPromptBuilder.js";
+  import { standardsLabel } from "./generated/rules/standards.js";
 
 const root = document.documentElement;
 const toggle = document.getElementById('theme-toggle');
@@ -498,10 +524,20 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
       sourcePattern: $("source-pattern").value.trim(),
       crawl: $("opt-crawl").checked,
       maxPages: Math.max(1, Math.min(25, parseInt($("max-pages").value, 10) || 20)),
+      stdWcag: $("std-wcag").checked,
+      stdEn: $("std-en").checked,
+      enEdition: $("en-edition").value,
       mcp: $("opt-mcp").checked,
       tests: $("opt-tests").checked
     };
   }
+
+  // WCAG, EN 301 549 or both (owner, 2026-12-23); null when neither box is checked.
+  function standardsOf(s) {
+    if (!s.stdWcag && !s.stdEn) return null;
+    return { wcag: s.stdWcag, en: s.stdEn ? s.enEdition : null };
+  }
+  var NO_STANDARD = "Choose at least one standard to audit against: WCAG, EN 301 549, or both.";
 
   function tierOf(v) { return CATALOG_INDEX.has(v) ? CATALOG_INDEX.get(v).tier : ""; }
   function label(v) { return catalogLabel(v); }
@@ -554,6 +590,7 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
       sourcePattern: s.sourcePattern || undefined,
       includeMcpSetup: s.mcp,
       agent: s.agent,
+      standards: standardsOf(s) || undefined,
     });
   }
 
@@ -569,6 +606,11 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
     $("prov-ref-wrap").hidden = !(s.mode === "audit" && s.provKind !== "deployed");
     $("max-pages-wrap").hidden = !(s.mode === "audit" && s.crawl);
     $("run-btn").hidden = s.mode !== "audit";
+    $("en-edition-wrap").hidden = !(s.mode === "audit" && s.stdEn);
+    var std = standardsOf(s);
+    // Changed only when it changes, so a screen reader does not read the alert again on every keystroke.
+    var stdError = s.mode === "audit" && !std ? NO_STANDARD : "";
+    if ($("std-error").textContent !== stdError) $("std-error").textContent = stdError;
 
     // tier badge
     var t = tierOf(s.component);
@@ -583,12 +625,12 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
     if (s.mode === "generate") {
       chips = [["mode", "generate"], ["component", label(s.component)], ["framework", FRAMEWORK_NAMES[s.framework]], ["platform", platformLabel(s.platform)], ["wcag", "2.2 " + s.level]];
     } else {
-      chips = [["mode", "audit"], ["platform", platformLabel(s.platform)], ["wcag", "2.2 " + s.level], ["agent", s.agent]];
+      chips = [["mode", "audit"], ["platform", platformLabel(s.platform)], ["standards", std ? standardsLabel(std, s.level) : "none chosen"], ["agent", s.agent]];
     }
     $("chips").innerHTML = chips.map(function (c) { return '<span class="chip"><b>' + c[0] + '</b> ' + escapeHtml(c[1]) + '</span>'; }).join("");
 
     // prompt
-    var text = s.mode === "generate" ? buildGenerate(s) : buildAudit(s);
+    var text = s.mode === "generate" ? buildGenerate(s) : std ? buildAudit(s) : NO_STANDARD;
     $("prompt").textContent = text;
     setStatus("");
 
@@ -614,7 +656,13 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
       document.body.removeChild(ta);
     }
   }
-  function copyPrompt() { copyText($("prompt").textContent, "Copied to clipboard"); }
+  function noStandardChosen() {
+    var s = state();
+    if (s.mode !== "audit" || standardsOf(s)) return false;
+    setStatus(NO_STANDARD); $("std-wcag").focus();
+    return true;
+  }
+  function copyPrompt() { if (noStandardChosen()) return; copyText($("prompt").textContent, "Copied to clipboard"); }
 
   // The "Run" button sends the exact same prompt as "Copy" — same task,
   // just delivered via window.sendPrompt instead of the clipboard. This
@@ -625,6 +673,7 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
   function runAudit() {
     var s = state();
     if (!s.url) { setStatus("Enter a URL first"); $("url").focus(); return; }
+    if (!standardsOf(s)) { setStatus(NO_STANDARD); $("std-wcag").focus(); return; }
     var instr = buildRunInstruction(s);
     if (typeof window.sendPrompt === "function") { window.sendPrompt(instr); setStatus("Running the audit in your agent…"); }
     else { runAuditThroughBridge(s); }
@@ -651,6 +700,8 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
           max_pages: s.maxPages,
           level: s.level,
           platform: s.platform,
+          wcag: s.stdWcag,
+          en_301_549: s.stdEn ? s.enEdition : "off",
         }),
       });
       var payload = await response.json();
@@ -666,6 +717,7 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
     }
   }
   function selectPrompt() {
+    if (noStandardChosen()) return;
     var el = $("prompt"); el.focus();
     var r = document.createRange(); r.selectNodeContents(el);
     var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);

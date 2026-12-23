@@ -42,6 +42,8 @@ export declare function browserVersion(): Promise<string | undefined>;
 /**
  * Print an HTML document (Malimbe's own, e.g. an ACR) to a tagged PDF. No network:
  * every request from the page is aborted. Returns false when no browser is available.
+ * Chrome's tags alone fail PDF/UA-1, so finishTaggedPdf adds what they lack (XMP, a RoleMap, LBody,
+ * link Contents, Artifact backgrounds); test/pdf-ua.test.js holds the result to veraPDF's PDF/UA-1 rules.
  */
 export declare function htmlToPdf(html: string, path: string): Promise<boolean>;
 /**

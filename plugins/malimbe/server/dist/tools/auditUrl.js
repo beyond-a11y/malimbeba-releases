@@ -3,6 +3,9 @@ import { obtainHtml, addRenderedResults } from "../engine/fetch.js";
 import { auditHtml } from "../engine/audit.js";
 import { urlAuditToMarkdown } from "../format.js";
 import { RULES } from "../rules/wcag-rules.js";
+import { applyStandardsToResult } from "../rules/en301549.js";
+import { parseStandards, WCAG_ONLY } from "../rules/standards.js";
+import { standardsArgs } from "./standardsArgs.js";
 const InputSchema = z
     .object({
     url: z.string().min(1).describe("The http(s) URL to fetch and audit."),
@@ -14,11 +17,12 @@ const InputSchema = z
         .array(z.string())
         .optional()
         .describe(`Optional subset of rules. Available: ${RULES.map((r) => r.id).join(", ")}.`),
+    ...standardsArgs,
     response_format: z.enum(["markdown", "json"]).default("markdown"),
 })
     .strict();
 /** One page, audited as a11y_audit_url does. */
-export async function runUrlAudit(url, render, ruleIds) {
+export async function runUrlAudit(url, render, ruleIds, standards = WCAG_ONLY) {
     const fetched = await obtainHtml(url, render);
     if (!fetched.ok || !fetched.html) {
         return {
@@ -27,7 +31,7 @@ export async function runUrlAudit(url, render, ruleIds) {
             payload: { url, finalUrl: fetched.finalUrl, status: fetched.status, ok: false, error: fetched.error },
         };
     }
-    const result = addRenderedResults(auditHtml(fetched.html, ruleIds), fetched, true, ruleIds);
+    const result = applyStandardsToResult(addRenderedResults(auditHtml(fetched.html, ruleIds), fetched, true, ruleIds), standards);
     return {
         ok: true,
         markdown: urlAuditToMarkdown(url, fetched.finalUrl, result),
@@ -49,14 +53,16 @@ Scope: with render='browser' (or 'auto' when a browser is available) the page is
 Args:
   - url (string): the http(s) page to audit.
   - rule_ids (string[], optional): restrict to specific rules.
+  - wcag (boolean, default true) and en_301_549 ('off'|'4.1.1'|'3.2.1', default 'off'): the standards to report against. With EN 301 549, findings carry en (their clauses) and the result adds standards and enClauses (the clauses Malimbe has no check for); with wcag false, only findings with a clause in that edition are kept, and the number left out is stated.
   - response_format ('markdown'|'json'): default 'markdown'.
 
 Returns (json): { url, finalUrl, status, ok, renderMode, degradedReason?, error?, result?: { summary, findings, axe?: { version, rulesRun, incomplete }, review, humanChecks, facts } }. axe is absent when axe-core did not run. review and humanChecks are never counted as passes.`,
         inputSchema: InputSchema.shape,
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     }, async (args) => {
-        const { url, rule_ids, response_format, render } = InputSchema.parse(args);
-        const run = await runUrlAudit(url, render, rule_ids);
+        const { url, rule_ids, response_format, render, wcag, en_301_549 } = InputSchema.parse(args);
+        const standards = parseStandards({ wcag, en_301_549 });
+        const run = await runUrlAudit(url, render, rule_ids, standards);
         const text = run.ok && response_format !== "json" ? run.markdown : run.ok ? JSON.stringify(run.payload, null, 2) : run.message;
         return {
             content: [{ type: "text", text }],

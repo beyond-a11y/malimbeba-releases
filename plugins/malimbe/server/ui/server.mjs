@@ -9,8 +9,9 @@ import { createAuditEvidence, saveAuditEvidence } from "../dist/engine/evidence.
 import { getEntitlement, licenceRequiredMessage } from "../dist/trial.js";
 import { checkEntitlement } from "../dist/renewal.js";
 import { buildReport, reportToMarkdown } from "../dist/engine/report.js";
-import { crawlAudit } from "../dist/engine/fetch.js";
-import { aggregateCrawl, crawlToMarkdown } from "../dist/format.js";
+import { runCrawlAudit } from "../dist/tools/crawlAudit.js";
+import { applyStandardsToRun } from "../dist/rules/en301549.js";
+import { parseStandards } from "../dist/rules/standards.js";
 import { closeBrowser, htmlToPdf } from "../dist/engine/render.js";
 import { ACR_LEVELS } from "../dist/engine/acr.js";
 import { acrToHtml } from "../dist/engine/acrHtml.js";
@@ -92,20 +93,18 @@ async function audit(input) {
   if (!url) throw new Error("Enter a URL first.");
   const crawl = Boolean(input.crawl);
   const maxPages = Math.max(1, Math.min(20, Number(input.max_pages) || 20));
+  // WCAG, EN 301 549 or both, as the page's checkboxes say; refused when neither.
+  const standards = parseStandards({ wcag: input.wcag, en_301_549: input.en_301_549 });
 
   if (crawl) {
-    const pages = await crawlAudit(url, maxPages, undefined, "browser");
-    const aggregate = aggregateCrawl(pages, maxPages);
-    return {
-      kind: "crawl",
-      report: { start: url, aggregate, pages },
-      markdown: crawlToMarkdown(url, pages, aggregate),
-    };
+    const run = await runCrawlAudit(url, maxPages, "browser", undefined, standards);
+    return { kind: "crawl", report: run.payload, markdown: run.markdown };
   }
 
   const scope = classifyTarget(url);
-  const run = await runAxeAudit(url, { scope, pageContext: true });
-  if (run.error) throw new Error(run.error);
+  const raw = await runAxeAudit(url, { scope, pageContext: true });
+  if (raw.error) throw new Error(raw.error);
+  const run = applyStandardsToRun(raw, standards);
   const report = buildReport(run);
   const evidence = createAuditEvidence(report, run, { kind: "deployed", ref: url });
   const saved = saveAuditEvidence(evidence);
@@ -194,7 +193,13 @@ const server = createServer(async (req, res) => {
     }
     if (requestUrl.pathname === "/api/audit" && req.method === "POST") {
       if (!sameOriginJson(req)) return sendJson(res, 403, { error: "Audits are accepted only from this Malimbe page." });
-      const result = await audit(await readJson(req));
+      const body = await readJson(req);
+      try {
+        parseStandards({ wcag: body.wcag, en_301_549: body.en_301_549 });
+      } catch (error) {
+        return sendJson(res, 400, { error: error.message });
+      }
+      const result = await audit(body);
       return sendJson(res, 200, result);
     }
     if (requestUrl.pathname.startsWith("/api/acr")) {

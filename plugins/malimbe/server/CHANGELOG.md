@@ -5,6 +5,20 @@ The API may evolve ahead of a 1.0 release.
 
 ## [Unreleased]
 
+## [0.10.0] -- 2026-12-23 (EN 301 549 in audits; Claude Desktop validation-code fix; ACR PDFs pass PDF/UA-1)
+
+### Added
+- EN 301 549, the European accessibility standard. The audit tools (`a11y_audit_axe`, `a11y_audit_url`, `a11y_crawl_audit`) and the audit prompt take `wcag` and `en_301_549` (`"off"`, `"4.1.1"` or `"3.2.1"`), and the local page has WCAG and EN 301 549 checkboxes with the edition beside them. With both, every finding names its WCAG criterion and its EN clause; with EN 301 549 alone, findings with no clause in the chosen edition are left out and counted. The clauses Malimbe has no check for (the functional performance statements, 9.6, 9.7, and the edition's other chapters) are listed for a person, never as passes or fails, and the release gate still sees every finding. The clause tables come from ETSI's own copies of V4.1.1 (2026-09) and V3.2.1 (2021-03). No new checks: the EN results come from the checks Malimbe already runs. The ACR builder, `a11y_audit_demo`, `a11y_audit_html` and the release gate's own report are still WCAG only.
+
+### Changed
+- The crawl report lists every rule that found something, most common first, each with its WCAG criterion (and EN clause when EN 301 549 is chosen), instead of the top eight by name. Its human-check lists are never cut mid-line: found items stop at a whole item and say how many more the JSON holds.
+- The local page's report column is as tall as the options column and scrolls inside, with larger text (15px); its buttons wrap on a phone-width screen instead of scrolling sideways.
+
+### Fixed
+- Claude Desktop: with the package's optional validation-code box left blank, Desktop can pass the box's placeholder text (`${user_config.license_key}`) to the server, and on Windows a code typed there can arrive still encrypted (`__encrypted__:…`). Malimbe took either one as a code, rejected it and refused every tool, even with a valid code activated on the computer. Both now count as no code, so the activated code or the trial applies; the box's default is now empty. A code that reaches Malimbe encrypted still can't be read: activate it on the computer instead, as the licence message says.
+- ACR PDFs were tagged but failed PDF/UA-1: veraPDF 1.30.3 found backgrounds outside any tag (7.1-3), bold and italic tags with no role map (7.1-5), no XMP metadata (7.1-8), list items with no LBody (7.2-20) and links with no description (7.18.5-2). Malimbe now finishes Chrome's PDF itself (XMP with title, language and the PDF/UA-1 identifier, a role map, LBody, each link named from its text, backgrounds marked as artifacts), and a built ACR passes veraPDF's PDF/UA-1 checks with no failure. Pages look the same. Those checks are the machine-checkable part of PDF/UA: a person still has to read the PDF with a screen reader. New dependency: pdf-lib (MIT).
+- When the browser could not start in time and `A11Y_BROWSER_NO_SANDBOX=1` was set, Malimbe said its security sandbox could not start and advised setting that same variable. It now reports the real reason (for example a launch timeout); a sandbox failure is still named as one.
+
 ## [0.9.0] -- 2026-12-17 (security fixes for the local page and the audit browser; company networks; conformance reports; two computers per code)
 
 - New: Accessibility Conformance Reports. `a11y_build_acr` builds a VPAT 2.5 (WCAG 2.2 A/AA) draft from Malimbe's

@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { buildAuditPrompt, classifyAuditTarget } from "../rules/auditPromptBuilder.js";
 import { clamp } from "../format.js";
+import { parseStandards } from "../rules/standards.js";
+import { standardsArgs } from "./standardsArgs.js";
 const InputSchema = z
     .object({
     target: z.string().min(1).describe("The URL or repo path to audit."),
@@ -11,6 +13,7 @@ const InputSchema = z
     crawl: z.boolean().default(false).describe("Crawl same-origin pages instead of auditing a single page. Ignored when kind resolves to 'repo'."),
     max_pages: z.number().int().min(1).max(20).default(20).describe("Only used when crawl is true."),
     wcag_level: z.enum(["A", "A and AA", "AAA"]).default("A and AA").describe("WCAG 2.2 conformance level to audit against."),
+    ...standardsArgs,
     platform: z
         .enum(["web", "ios", "android", "windows", "macos"])
         .default("web")
@@ -43,6 +46,7 @@ Args:
   - kind ('auto'|'repo'|'internal'|'external'): defaults to auto-detecting from target.
   - crawl, max_pages: multi-page crawl instead of a single page.
   - wcag_level, platform: conformance level and manual-verification considerations.
+  - wcag, en_301_549: the standards to audit against (WCAG, EN 301 549 or both), passed on to the audit tool the prompt names.
   - provenance_kind / provenance_ref / source_pattern: what's being audited and what design-system pattern it's checked against.
   - include_mcp_setup, agent: payload shaping.
 
@@ -56,6 +60,7 @@ Returns: a single prompt string.`,
         },
     }, async (args) => {
         const v = InputSchema.parse(args);
+        const standards = parseStandards({ wcag: v.wcag, en_301_549: v.en_301_549 });
         const kind = v.kind === "auto" ? (classifyAuditTarget(v.target) ?? "external") : v.kind;
         const prompt = clamp(buildAuditPrompt({
             target: v.target,
@@ -69,6 +74,7 @@ Returns: a single prompt string.`,
             sourcePattern: v.source_pattern,
             includeMcpSetup: v.include_mcp_setup,
             agent: v.agent,
+            standards,
         }));
         return {
             content: [{ type: "text", text: prompt }],

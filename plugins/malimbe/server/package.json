@@ -1,6 +1,6 @@
 {
   "name": "malimbeba",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Malimbe by Beyond-A11y — build accessible components and audit live sites and unhosted code against WCAG 2.2 Level A and AA, right inside your agentic coding tool.",
   "type": "module",
   "bin": {
@@ -46,6 +46,7 @@
     "axe-core": "^4.12.1",
     "he": "^1.2.0",
     "node-html-parser": "^9.0.22",
+    "pdf-lib": "^1.17.1",
     "undici": "^6.29.2",
     "zod": "^4.6.7"
   },

@@ -12,6 +12,7 @@
 // promptBuilder.ts.
 import { referencesFor } from "./sources.js";
 import { mcpSetupBlock } from "./promptBuilder.js";
+import { EN_DOCUMENT, standardsLabel, WCAG_ONLY } from "./standards.js";
 /**
  * Classify an audit target the same way for both UIs: a filesystem-looking
  * path or bare `owner/repo` slug is "repo"; a loopback/RFC1918/.local/.test/
@@ -55,20 +56,27 @@ const PLATFORM_NOTES = {
 function sourcePatternArg(sourcePattern) {
     return sourcePattern ? ` and source_pattern="${sourcePattern}"` : "";
 }
+/** The audit tools' standards arguments, or nothing for the default (WCAG only). */
+function standardsArg(s) {
+    if (!s.en)
+        return "";
+    return s.wcag ? ` and en_301_549="${s.en}"` : ` and wcag=false and en_301_549="${s.en}"`;
+}
 /** The numbered STEPS unique to each kind/crawl combination — everything after is shared. */
 function leadingSteps(input, kind, crawl, maxPages) {
     const target = input.target || "<paste the URL or repo path to audit>";
     const spArg = sourcePatternArg(input.sourcePattern);
+    const stArg = standardsArg(input.standards ?? WCAG_ONLY);
     if (kind === "repo") {
         return [
             "Build or start the component preview (Storybook, dev server, or this repo's test harness).",
-            `Run a11y_audit_axe against that local URL with scope="internal"${spArg}. Internal scope also checks each component against the pattern it claims to implement.`,
+            `Run a11y_audit_axe against that local URL with scope="internal"${spArg}${stArg}. Internal scope also checks each component against the pattern it claims to implement.`,
             "For any component you cannot render, audit its rendered markup with a11y_audit_html.",
         ];
     }
     if (crawl) {
         return [
-            `Run a11y_crawl_audit with url="${target}" and max_pages=${maxPages} to crawl same-origin pages and audit each.`,
+            `Run a11y_crawl_audit with url="${target}" and max_pages=${maxPages}${stArg} to crawl same-origin pages and audit each.`,
             "Review the aggregated report: per-page issue counts, pages with critical defects, and the most common rules.",
         ];
     }
@@ -78,7 +86,7 @@ function leadingSteps(input, kind, crawl, maxPages) {
     // delivered-HTML fetch, which is weaker and belongs as the explicit
     // fallback when a browser genuinely isn't available.
     return [
-        `Run a11y_audit_axe with url="${target}" and scope="${kind}"${kind === "internal" ? spArg : ""}.`,
+        `Run a11y_audit_axe with url="${target}" and scope="${kind}"${kind === "internal" ? spArg : ""}${stArg}.`,
         "If it cannot launch a browser, run: malimbeba-doctor --fix (installs Chromium) — then try again, or fall back to a11y_audit_url (weaker: reads delivered HTML only, no source-pattern conformance).",
     ];
 }
@@ -98,12 +106,17 @@ export function buildAuditPrompt(input) {
     const kind = input.kind ?? classifyAuditTarget(input.target) ?? "external";
     const crawl = (input.crawl ?? false) && kind !== "repo";
     const maxPages = Math.max(1, Math.min(25, input.maxPages ?? 20));
+    const standards = input.standards ?? WCAG_ONLY;
+    const against = standardsLabel(standards, wcagLevel);
     const lines = [];
     lines.push(kind === "repo"
-        ? `Audit the accessibility of the components in ${target} against WCAG 2.2 Level ${wcagLevel}.`
-        : `Audit the accessibility of ${target} against WCAG 2.2 Level ${wcagLevel}.`);
+        ? `Audit the accessibility of the components in ${target} against ${against}.`
+        : `Audit the accessibility of ${target} against ${against}.`);
     lines.push("");
-    lines.push("AUTHORITATIVE SOURCES: WCAG 2.2 " + wcagLevel + ", W3C HTML/WAI-ARIA specifications, and the WAI-ARIA Authoring Practices Guide.");
+    lines.push("AUTHORITATIVE SOURCES: " +
+        (standards.wcag ? "WCAG 2.2 " + wcagLevel + ", " : "") +
+        (standards.en ? `ETSI ${EN_DOCUMENT[standards.en]} (its Annex A tables say which clauses apply), ` : "") +
+        "W3C HTML/WAI-ARIA specifications, and the WAI-ARIA Authoring Practices Guide.");
     lines.push(`Target platform: ${PLATFORM_NAMES[platform]}.`);
     lines.push("");
     lines.push("PRACTICAL REFERENCES (cross-check findings against these before reporting a fix):");
@@ -111,7 +124,9 @@ export function buildAuditPrompt(input) {
     lines.push("");
     const steps = [
         ...leadingSteps(input, kind, crawl, maxPages),
-        "For every finding, report: the WCAG success criterion, severity, the offending element, and a concrete fix.",
+        standards.en
+            ? `For every finding, report: the ${standards.wcag ? "WCAG success criterion and " : ""}EN 301 549 clause, severity, the offending element, and a concrete fix. List the EN 301 549 clauses the report says Malimbe has no check for as still to be assessed by a person: never as passes.`
+            : "For every finding, report: the WCAG success criterion, severity, the offending element, and a concrete fix.",
         "Manually verify what static analysis cannot: name/role/value exposure, keyboard operability and focus order, visible focus, contrast, persistent labels, ARIA id-reference integrity, and meaning not conveyed by color alone.\n" +
             PLATFORM_NOTES[platform].map((n) => `     - ${n}`).join("\n"),
         "Produce a prioritized remediation list (critical -> serious -> moderate -> minor), grouping repeats — one shared component causing 40 errors is one fix, not 40.",

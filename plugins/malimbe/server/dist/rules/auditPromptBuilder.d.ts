@@ -1,4 +1,5 @@
 import type { Agent, Platform, WcagLevel } from "./promptBuilder.js";
+import { type Standards } from "./standards.js";
 export type AuditKind = "repo" | "internal" | "external";
 export type ProvenanceKind = "deployed" | "package" | "ci-build" | "pasted";
 export interface AuditPromptInput {
@@ -19,6 +20,8 @@ export interface AuditPromptInput {
     sourcePattern?: string;
     includeMcpSetup?: boolean;
     agent?: Agent;
+    /** WCAG, EN 301 549 or both (default WCAG only). */
+    standards?: Standards;
 }
 /**
  * Classify an audit target the same way for both UIs: a filesystem-looking

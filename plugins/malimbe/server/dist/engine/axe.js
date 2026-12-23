@@ -365,7 +365,7 @@ export async function runAxeAudit(url, opts = {}) {
         return {
             ...base,
             violations: rendered ? [...violations, ...rendered.violations] : violations,
-            ...(rendered ? { review: rendered.review, humanChecks: humanChecksFor(rendered.facts) } : {}),
+            ...(rendered ? { review: rendered.review, humanChecks: humanChecksFor(rendered.facts), facts: rendered.facts } : {}),
             passCount: axeRun.passCount,
             incompleteCount: axeRun.incompleteCount,
             patternGaps,

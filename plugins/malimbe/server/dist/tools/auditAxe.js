@@ -2,6 +2,9 @@ import { z } from "zod";
 import { classifyTarget, runAxeAudit } from "../engine/axe.js";
 import { createAuditEvidence, saveAuditEvidence } from "../engine/evidence.js";
 import { buildReport, reportToMarkdown } from "../engine/report.js";
+import { applyStandardsToRun } from "../rules/en301549.js";
+import { parseStandards } from "../rules/standards.js";
+import { standardsArgs } from "./standardsArgs.js";
 const InputSchema = z
     .object({
     url: z.string().min(1).describe("The http(s) URL to audit."),
@@ -13,6 +16,7 @@ const InputSchema = z
         .string()
         .optional()
         .describe("Provenance of the source pattern for internal audits: design-system URL, package@version, or repo@SHA. Recorded against any pattern gaps found."),
+    ...standardsArgs,
     response_format: z.enum(["markdown", "json"]).default("markdown"),
 })
     .strict();
@@ -35,6 +39,7 @@ Requires a headless browser. Returns a clear error if Playwright/Chromium is una
 
 Args:
   - url (string), scope ('auto'|'external'|'internal'), source_pattern (string, optional), response_format ('markdown'|'json').
+  - wcag (boolean, default true) and en_301_549 ('off'|'4.1.1'|'3.2.1', default 'off'): the standards to report against. With EN 301 549, each finding and criterion names its clause, and the report lists the clauses Malimbe has no check for; with wcag false, only findings with a clause in that edition are kept, and the number left out is stated.
 
 Also reports what the page is built on (CMS, framework, component libraries, overlays, third-party scripts) with evidence, and where each fix has to happen. When a failing element sits inside a detected widget or platform control, its rule entries carry an origin.
 
@@ -42,9 +47,10 @@ Returns (json): { url, scope, standard, engine, scannedAt, totals, bySeverity, b
         inputSchema: InputSchema.shape,
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     }, async (args) => {
-        const { url, scope, source_pattern, response_format } = InputSchema.parse(args);
+        const { url, scope, source_pattern, response_format, wcag, en_301_549 } = InputSchema.parse(args);
+        const standards = parseStandards({ wcag, en_301_549 });
         const resolvedScope = scope === "auto" ? classifyTarget(url) : scope;
-        const run = await runAxeAudit(url, {
+        const raw = await runAxeAudit(url, {
             scope: resolvedScope,
             // This tool audits a real, complete page — explicit, not relying on
             // runAxeAudit's own default (which defaults to the component-safe,
@@ -57,6 +63,7 @@ Returns (json): { url, scope, standard, engine, scannedAt, totals, bySeverity, b
             pageContext: true,
             ...(source_pattern ? { sourcePattern: source_pattern } : {}),
         });
+        const run = applyStandardsToRun(raw, standards);
         if (run.error) {
             return {
                 content: [{ type: "text", text: `Could not audit ${url}: ${run.error}` }],

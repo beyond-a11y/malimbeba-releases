@@ -1,6 +1,6 @@
 # Malimbe by Beyond A11y
 
-Malimbe builds accessible components and audits pages against WCAG 2.2 Level A and AA from inside your coding agent. It includes axe-core and static audits, site crawls, platform and overlay detection, keyboard, reading-order, accessible-name and status-message checks, accessible component and UX guidance, accessibility-primed prompt builders, unhosted demo audits, the release gate, the component library manifest, and practitioner Skills served by the server. Every tool is free for 30 days from first launch. The Skills also need a validation code, which is free for the trial. After the trial, a paid code is required. Runs locally. Audits only the URLs or code you give it.
+Malimbe builds accessible components and audits pages against WCAG 2.2 Level A and AA, and against the European standard EN 301 549 when you choose it, from inside your coding agent. It includes axe-core and static audits, site crawls, platform and overlay detection, keyboard, reading-order, accessible-name and status-message checks, accessible component and UX guidance, accessibility-primed prompt builders, unhosted demo audits, the release gate, the component library manifest, and practitioner Skills served by the server. Every tool is free for 30 days from first launch. The Skills also need a validation code, which is free for the trial. After the trial, a paid code is required. Runs locally. Audits only the URLs or code you give it.
 
 ## Features
 
