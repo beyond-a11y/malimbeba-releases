@@ -5,6 +5,11 @@ The API may evolve ahead of a 1.0 release.
 
 ## [Unreleased]
 
+## [0.11.1] -- 2026-12-24 (browser launch limit 60 s)
+
+### Changed
+- A browser may take up to 60 seconds to start, instead of 15, before an audit says it couldn't start. On a busy or slow PC, Chrome can need more than 15 seconds (it did on a release runner, 2026-12-24). The sign-in window and the browser check use the same limit.
+
 ## [0.11.0] -- 2026-12-23 (audits of signed-in pages; crawl audits of listed pages)
 
 ### Added

@@ -172,6 +172,11 @@ export function launchOptionsFrom(res, env = process.env) {
         opts["channel"] = res.channel;
     return opts;
 }
+/**
+ * How long any browser launch may take. Chrome can need more than 15 s on a busy or slow machine (release
+ * run 51510682944, 2026-12-24), and a launch that is merely slow should not fail the audit.
+ */
+export const BROWSER_LAUNCH_TIMEOUT_MS = 60_000;
 const LAUNCH_ERROR_LINES = 6;
 const LAUNCH_ERROR_CHARS = 800;
 /** A browser launch failure in plain words: Playwright's own first lines, without its banner. */
@@ -200,7 +205,7 @@ export function describeLaunchError(error) {
  * Really start and close the resolved browser, so "Ready" means it can run
  * (a channel that is not installed, or a policy block, shows up here).
  */
-export async function probeLaunch(res, timeoutMs = 30_000) {
+export async function probeLaunch(res, timeoutMs = BROWSER_LAUNCH_TIMEOUT_MS) {
     let pw;
     try {
         pw = await import("playwright-core");

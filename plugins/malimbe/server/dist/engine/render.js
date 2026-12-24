@@ -1,4 +1,4 @@
-import { resolveBrowser, launchOptionsFrom, nodeTooOldReason, describeLaunchError } from "./browser.js";
+import { resolveBrowser, launchOptionsFrom, nodeTooOldReason, describeLaunchError, BROWSER_LAUNCH_TIMEOUT_MS } from "./browser.js";
 import { assertRedirectChainAllowed, isBlockedHost } from "./ssrfGuard.js";
 import { signedInScope, signedInUrlProblem, newSignedInPage, collectPageTexts, onSite, endSignIn } from "./signin.js";
 import { withTimeout } from "./timeout.js";
@@ -8,7 +8,6 @@ export { withTimeout };
 import { collectStackEvidence } from "./stack.js";
 import { finishTaggedPdf } from "./pdfUa.js";
 import { writeFileSync } from "node:fs";
-const LAUNCH_TIMEOUT_MS = 15_000;
 const OP_TIMEOUT_MS = 15_000;
 const LOAD_GRACE_MS = 15_000;
 const IDLE_CAP_MS = 10_000;
@@ -192,7 +191,7 @@ async function launchBrowser() {
             return null;
         }
         try {
-            const browser = await pw.chromium.launch({ ...launchOptionsFrom(res), timeout: LAUNCH_TIMEOUT_MS });
+            const browser = await pw.chromium.launch({ ...launchOptionsFrom(res), timeout: BROWSER_LAUNCH_TIMEOUT_MS });
             browser.on("disconnected", () => { cachedBrowser = null; });
             cachedBrowser = browser;
             lastBrowserFailure = undefined;

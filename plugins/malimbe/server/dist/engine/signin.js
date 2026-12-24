@@ -19,12 +19,11 @@
  * page addresses. keepPageText (test accounts with dummy data) turns masking off.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
-import { resolveBrowser, launchOptionsFrom, nodeTooOldReason, describeLaunchError } from "./browser.js";
+import { resolveBrowser, launchOptionsFrom, nodeTooOldReason, describeLaunchError, BROWSER_LAUNCH_TIMEOUT_MS } from "./browser.js";
 import { isBlockedHost } from "./ssrfGuard.js";
 import { withTimeout } from "./timeout.js";
 export const SIGNIN_IDLE_MS = 15 * 60_000;
 const SIGNIN_NAV_TIMEOUT_MS = 30_000;
-const LAUNCH_TIMEOUT_MS = 60_000;
 const CLOSE_TIMEOUT_MS = 5_000;
 /** Raised when a signed-in audit can't run; its message says what to do. */
 export class SignInError extends Error {
@@ -123,7 +122,7 @@ async function startSignInNow(url, opts) {
         throw new SignInError(`No browser for the sign-in window. ${res.detail}`);
     let browser;
     try {
-        browser = await pw.chromium.launch({ ...launchOptionsFrom(res), headless: opts.headless === true, timeout: LAUNCH_TIMEOUT_MS });
+        browser = await pw.chromium.launch({ ...launchOptionsFrom(res), headless: opts.headless === true, timeout: BROWSER_LAUNCH_TIMEOUT_MS });
     }
     catch (e) {
         throw new SignInError(describeLaunchError(e));

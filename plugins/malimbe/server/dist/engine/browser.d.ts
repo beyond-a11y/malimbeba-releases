@@ -41,6 +41,11 @@ export declare function resolveBrowser(opts?: {
  * run it; A11Y_BROWSER_NO_SANDBOX=1 is the administrator's decision to go without.
  */
 export declare function launchOptionsFrom(res: BrowserResolution, env?: Record<string, string | undefined>): Record<string, unknown>;
+/**
+ * How long any browser launch may take. Chrome can need more than 15 s on a busy or slow machine (release
+ * run 51510682944, 2026-12-24), and a launch that is merely slow should not fail the audit.
+ */
+export declare const BROWSER_LAUNCH_TIMEOUT_MS = 60000;
 /** A browser launch failure in plain words: Playwright's own first lines, without its banner. */
 export declare function describeLaunchError(error: unknown): string;
 /**
