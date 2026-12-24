@@ -1,4 +1,5 @@
 import { renderPageRaw, withTimeout } from "./render.js";
+import { signedInScope } from "./signin.js";
 /**
  * The gap this closes: WCAG 4.1.3 (Status Messages) requires that a
  * content change communicating something to the user -- a result count,
@@ -123,6 +124,10 @@ function emptyResult(url, error) {
     return { url, triggered: false, autonomousChanges: 0, triggeredChanges: 0, findings: [], error };
 }
 export async function runStatusMessageCheck(url, opts = {}) {
+    // Signed in, a click acts as the person (it could send, buy or delete). Watch without one.
+    if (opts.triggerSelector && signedInScope()) {
+        return emptyResult(url, "Signed in, Malimbe clicks nothing: a click would act as you. Run this check without trigger_selector to watch the page as it loads, or on a page you are not signed in to.");
+    }
     const observeMs = Math.min(Math.max(opts.observeMs ?? 4000, 500), 15000);
     // No idle wait: autonomous changes right after load are what this check observes.
     const page = await renderPageRaw(url, undefined, { settle: false });

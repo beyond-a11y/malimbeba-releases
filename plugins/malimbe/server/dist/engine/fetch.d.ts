@@ -71,5 +71,7 @@ export declare function obtainHtml(url: string, render: RenderPreference): Promi
 /**
  * Breadth-first crawl of same-origin pages starting at startUrl, auditing each.
  * @param maxPages Requested page cap (clamped to 1..20).
+ * @param listed Pages to audit after startUrl instead of following links. Signed in, links are
+ *   never followed (they could be "Log out" or "Delete account"): only startUrl and these.
  */
-export declare function crawlAudit(startUrl: string, maxPages: number, ruleIds?: string[], render?: RenderPreference): Promise<CrawlPage[]>;
+export declare function crawlAudit(startUrl: string, maxPages: number, ruleIds?: string[], render?: RenderPreference, listed?: readonly string[]): Promise<CrawlPage[]>;

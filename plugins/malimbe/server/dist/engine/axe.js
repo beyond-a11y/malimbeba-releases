@@ -1,4 +1,5 @@
 import { offSiteHost, renderPageRaw } from "./render.js";
+import { signedInScope } from "./signin.js";
 import { unauditableReason } from "./challenge.js";
 import { GUIDANCE_INDEX } from "../rules/component-guidance.js";
 import { createHash } from "node:crypto";
@@ -361,7 +362,7 @@ export async function runAxeAudit(url, opts = {}) {
         }
         // Malimbe's rendered checks, after axe and the pattern checks because
         // they move focus, click (interactive only) and resize the viewport.
-        const rendered = opts.renderedChecks === false ? null : await runRenderedChecks(page.page, opts.interactive === true);
+        const rendered = opts.renderedChecks === false ? null : await runRenderedChecks(page.page, opts.interactive === true && !signedInScope());
         return {
             ...base,
             violations: rendered ? [...violations, ...rendered.violations] : violations,

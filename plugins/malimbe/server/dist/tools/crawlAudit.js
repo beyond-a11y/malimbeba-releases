@@ -25,13 +25,18 @@ const InputSchema = z
         .array(z.string())
         .optional()
         .describe(`Optional subset of rules. Available: ${RULES.map((r) => r.id).join(", ")}.`),
+    urls: z
+        .array(z.string().min(1))
+        .max(19)
+        .optional()
+        .describe("Pages to audit after url, instead of following links. Signed in, links are never followed: only url and these are audited."),
     ...standardsArgs,
     response_format: z.enum(["markdown", "json"]).default("markdown"),
 })
     .strict();
 /** A crawl, audited and aggregated as a11y_crawl_audit does. */
-export async function runCrawlAudit(url, maxPages, render, ruleIds, standards = WCAG_ONLY) {
-    const crawled = await crawlAudit(url, maxPages, ruleIds, render);
+export async function runCrawlAudit(url, maxPages, render, ruleIds, standards = WCAG_ONLY, urls) {
+    const crawled = await crawlAudit(url, maxPages, ruleIds, render, urls);
     const pages = standards.en ? crawled.map((p) => (p.ok && p.result ? { ...p, result: applyStandardsToResult(p.result, standards) } : p)) : crawled;
     const aggregate = aggregateCrawl(pages, maxPages);
     const stack = summarizeCrawlStacks(pages);
@@ -57,6 +62,7 @@ Scope: follows only same-origin <a href> links, up to max_pages (hard cap 20). W
 Args:
   - url (string): starting page.
   - max_pages (1-20, default 20): page cap.
+  - urls (string[], optional): pages to audit after url instead of following links.
   - rule_ids (string[], optional): restrict to specific rules.
   - wcag (boolean, default true) and en_301_549 ('off'|'4.1.1'|'3.2.1', default 'off'): the standards to report against, as in a11y_audit_url; the crawl adds standards and enClauses once.
   - response_format ('markdown'|'json'): default 'markdown'.
@@ -69,9 +75,9 @@ Returns (json): { start, humanChecks: [{ criterion, name, level, automated, chec
         inputSchema: InputSchema.shape,
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     }, async (args) => {
-        const { url, max_pages, rule_ids, response_format, render, wcag, en_301_549 } = InputSchema.parse(args);
+        const { url, max_pages, rule_ids, response_format, render, wcag, en_301_549, urls } = InputSchema.parse(args);
         const standards = parseStandards({ wcag, en_301_549 });
-        const run = await runCrawlAudit(url, max_pages, render, rule_ids, standards);
+        const run = await runCrawlAudit(url, max_pages, render, rule_ids, standards, urls);
         return {
             content: [{ type: "text", text: response_format === "json" ? JSON.stringify(run.payload, null, 2) : run.markdown }],
             structuredContent: run.payload,

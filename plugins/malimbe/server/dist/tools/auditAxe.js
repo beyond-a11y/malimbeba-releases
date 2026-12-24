@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { classifyTarget, runAxeAudit } from "../engine/axe.js";
 import { createAuditEvidence, saveAuditEvidence } from "../engine/evidence.js";
+import { maskForSignedIn } from "../engine/signin.js";
 import { buildReport, reportToMarkdown } from "../engine/report.js";
 import { applyStandardsToRun } from "../rules/en301549.js";
 import { parseStandards } from "../rules/standards.js";
@@ -70,8 +71,9 @@ Returns (json): { url, scope, standard, engine, scannedAt, totals, bySeverity, b
                 structuredContent: { url, scope: resolvedScope, ok: false, error: run.error },
             };
         }
-        const report = buildReport(run);
-        const evidence = createAuditEvidence(report, run, { kind: "deployed", ref: url });
+        // Signed in, the evidence file is masked like the result: it stays on disk after the sign-in ends.
+        const report = maskForSignedIn(buildReport(run));
+        const evidence = createAuditEvidence(report, maskForSignedIn(run), { kind: "deployed", ref: maskForSignedIn(url) });
         const saved = saveAuditEvidence(evidence);
         // Say plainly when the audited page is not on the site that was asked for.
         const landedNote = run.offSite

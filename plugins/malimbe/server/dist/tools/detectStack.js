@@ -2,6 +2,7 @@ import { z } from "zod";
 import { fetchHtml } from "../engine/fetch.js";
 import { renderPageRaw } from "../engine/render.js";
 import { unauditableReason } from "../engine/challenge.js";
+import { signedInScope } from "../engine/signin.js";
 import { collectStackEvidence, detectStack, staticStackEvidence, stackToMarkdown } from "../engine/stack.js";
 const InputSchema = z
     .object({
@@ -16,6 +17,11 @@ const InputSchema = z
 /** Detect a page's stack from one load. Exported for tests and other tools. */
 export async function detectStackForUrl(url, render) {
     let degradedReason;
+    // Signed in, only the sign-in window will do: a fetch would inspect the signed-out page.
+    const signed = Boolean(signedInScope());
+    if (signed && render === "static") {
+        return { ok: false, error: "Signed in, pages load in the sign-in window; render 'static' would inspect the signed-out page. Use render 'browser' or 'auto'." };
+    }
     if (render !== "static") {
         const page = await renderPageRaw(url);
         if (page.ok && page.page) {
@@ -38,7 +44,7 @@ export async function detectStackForUrl(url, render) {
                 await page.close();
             }
         }
-        if (render === "browser")
+        if (render === "browser" || signed)
             return { ok: false, error: page.error ?? "Headless render unavailable" };
         degradedReason = page.error;
     }

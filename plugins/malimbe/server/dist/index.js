@@ -31,6 +31,8 @@ import { registerManifestTools } from "./tools/library.js";
 import { registerAuditDemoTool } from "./tools/auditDemo.js";
 import { registerBrowserCheckTool } from "./tools/browserCheck.js";
 import { registerAcrTools } from "./tools/acr.js";
+import { enableSignedInAudits, registerSignInTool } from "./tools/signin.js";
+import { endSignIn } from "./engine/signin.js";
 import { RULES } from "./rules/wcag-rules.js";
 import { EXTERNAL_REFERENCES } from "./rules/sources.js";
 import { closeBrowser, installFatalHandlers } from "./engine/render.js";
@@ -40,6 +42,8 @@ import { registerSkills } from "./skills.js";
 import { DECISION_HIERARCHY, DEFINITION_OF_DONE, ENFORCEMENT_PRINCIPLES, OBJECTIVE, IMPLEMENTATION_CHECKLIST, NON_NEGOTIABLES, RELEASE_LIFECYCLE, REQUIRED_GATES, RISK_TIERS, PROVENANCE_TIERS, SUCCESS_CRITERIA, } from "./policy/policy.js";
 function createServer(entitlement) {
     const server = new McpServer({ name: SERVER_NAME, version: SERVER_VERSION });
+    // Before the tools: adds signed_in and keep_page_text to every tool that opens a live page.
+    enableSignedInAudits(server);
     registerAuditTool(server);
     registerGuidanceTool(server);
     registerUxGuidanceTool(server);
@@ -60,6 +64,7 @@ function createServer(entitlement) {
     registerAuditDemoTool(server);
     registerBrowserCheckTool(server);
     registerAcrTools(server);
+    registerSignInTool(server);
     // The Skills are served by the server (resources and prompts), not shipped as loose files, and
     // their bodies are encrypted: only the skillsKey in a verified validation code opens them.
     registerSkills(server, entitlement);
@@ -176,10 +181,7 @@ async function main() {
         lockServer(server, entitlement);
     const transport = new StdioServerTransport();
     const shutdown = async () => {
-        try {
-            await closeBrowser();
-        }
-        catch { /* best effort */ }
+        await Promise.allSettled([closeBrowser(), endSignIn()]);
         process.exit(0);
     };
     installFatalHandlers(); // a crash closes the browser too (E21a)

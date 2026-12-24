@@ -1,5 +1,6 @@
 import { resolveBrowser, launchOptionsFrom, nodeTooOldReason, describeLaunchError } from "./browser.js";
 import { assertRedirectChainAllowed, isBlockedHost } from "./ssrfGuard.js";
+import { signedInScope, signedInUrlProblem, newSignedInPage, collectPageTexts, onSite, endSignIn } from "./signin.js";
 import { withTimeout } from "./timeout.js";
 import { runRuntimeChecks } from "./runtimeChecks.js";
 import { runAxeForRender } from "./axeFindings.js";
@@ -69,6 +70,8 @@ const CLOSE_TIMEOUT_MS = 5_000;
  * instead of here.
  */
 async function guardPage(page) {
+    // Signed in, the page itself must stay on the signed-in site: its scripts run as the person.
+    const site = signedInScope()?.session.site;
     await page.route("**/*", (route) => {
         let host;
         try {
@@ -82,8 +85,73 @@ async function guardPage(page) {
             route.abort("blockedbyclient");
             return;
         }
+        if (site) {
+            const req = route.request();
+            if (req.isNavigationRequest() && req.frame() === page.mainFrame() && !onSite(req.url(), site)) {
+                route.abort("blockedbyclient");
+                return;
+            }
+        }
         route.continue();
     });
+    if (site) {
+        // route() sees only the first address of a redirect chain. A server redirect to another
+        // site shows up here as a new request: close the page before that site's page can run.
+        page.on("request", (req) => {
+            if (req.isNavigationRequest() && req.frame() === page.mainFrame() && !onSite(req.url(), site)) {
+                page.__leftSite = req.url();
+                void page.close().catch(() => undefined);
+            }
+        });
+        // A window the page opens would be another tab in the signed-in window, on any site.
+        page.on("popup", (p) => { void p.close().catch(() => undefined); });
+    }
+}
+/** Signed in: why the page was closed, when it tried to leave the signed-in site. */
+function leftSiteMessage(page, url) {
+    const away = page?.__leftSite;
+    const site = signedInScope()?.session.site;
+    if (!away || !site)
+        return null;
+    let host = away;
+    try {
+        host = new URL(away).hostname;
+    }
+    catch { /* keep the address */ }
+    return `${url} went to ${host}, which is not the signed-in site (${site}). Not audited: the page was closed before it loaded.`;
+}
+/**
+ * Signed in: the page to audit, opened in the sign-in window's context, or why it can't be.
+ * Called before navigation; afterSignedInLoad checks where the page landed.
+ */
+async function signedInPage(url) {
+    const problem = signedInUrlProblem(url);
+    if (problem)
+        return { problem };
+    try {
+        return { page: await newSignedInPage() };
+    }
+    catch (e) {
+        return { problem: e.message };
+    }
+}
+/** Signed in: refuse a page that left the site or landed on a sign-in page; note its text for masking. */
+async function afterSignedInLoad(page, url) {
+    const left = leftSiteMessage(page, url);
+    if (left)
+        return left;
+    const landed = page.url() || url;
+    const sc = signedInScope();
+    if (!sc)
+        return null;
+    if (!onSite(landed, sc.session.site))
+        return `${url} went to ${new URL(landed).hostname}, which is not the signed-in site (${sc.session.site}): the sign-in may have ended. Sign in again with a11y_signin.`;
+    const signInPath = /(^|[/_-])(log-?in|sign-?in|auth|sso)([/_.-]|$)/i;
+    if (signInPath.test(new URL(landed).pathname) && !signInPath.test(new URL(url).pathname)) {
+        return `${url} went to a sign-in page (${new URL(landed).pathname}): the sign-in has probably ended. Sign in again with a11y_signin, then audit again.`;
+    }
+    await collectPageTexts(page);
+    return null;
 }
 let cachedBrowser = null;
 // Concurrent tool calls must share ONE launch. Without this, N parallel audits
@@ -168,7 +236,7 @@ export function installFatalHandlers() {
     fatalHandlersInstalled = true;
     const die = (kind) => (error) => {
         console.error(`Malimbe stopped after an ${kind}:`, error);
-        closeBrowser().finally(() => process.exit(1));
+        Promise.allSettled([closeBrowser(), endSignIn()]).finally(() => process.exit(1));
     };
     process.on("uncaughtException", die("uncaught exception"));
     process.on("unhandledRejection", die("unhandled rejection"));
@@ -216,14 +284,19 @@ export async function htmlToPdf(html, path) {
  * the caller must report which mode produced the result.
  */
 export async function renderPage(url, timeoutMs = 20000) {
+    // Signed in, a page off the site is refused before anything is sent to it.
+    const offSite = signedInScope() ? signedInUrlProblem(url) : null;
+    if (offSite)
+        return { mode: "static", html: "", runtimeFindings: [], degradedReason: offSite };
     try {
         await assertRedirectChainAllowed(url);
     }
     catch (e) {
         return { mode: "static", html: "", runtimeFindings: [], degradedReason: e.message };
     }
-    const browser = await getBrowser();
-    if (!browser) {
+    const signed = signedInScope();
+    const browser = signed ? null : await getBrowser();
+    if (!signed && !browser) {
         return {
             mode: "static",
             html: "",
@@ -233,10 +306,23 @@ export async function renderPage(url, timeoutMs = 20000) {
     }
     let page = null;
     try {
-        page = await openPage(browser);
+        if (signed) {
+            const got = await signedInPage(url);
+            if (!got.page)
+                return { mode: "static", html: "", runtimeFindings: [], degradedReason: got.problem };
+            page = got.page;
+        }
+        else {
+            page = await openPage(browser);
+        }
         await guardPage(page);
         await page.setViewportSize({ width: 1280, height: 900 });
         const response = await navigate(page, url, timeoutMs);
+        if (signed) {
+            const problem = await afterSignedInLoad(page, url);
+            if (problem)
+                return { mode: "static", html: "", runtimeFindings: [], degradedReason: problem };
+        }
         // Stack evidence first: the rendered checks move focus around, which some widgets react to.
         const stackEvidence = await withTimeout(collectStackEvidence(page, url, response ? response.headers() : null), OP_TIMEOUT_MS, "stack evidence");
         // axe-core next, on the page as loaded: the rendered checks after it move
@@ -251,11 +337,17 @@ export async function renderPage(url, timeoutMs = 20000) {
         };
     }
     catch (e) {
+        const left = leftSiteMessage(page, url);
+        if (left)
+            return { mode: "static", html: "", runtimeFindings: [], degradedReason: left };
         const msg = e?.message ?? "render failed";
         return { mode: "static", html: "", runtimeFindings: [], degradedReason: `Render failed: ${msg}` };
     }
     finally {
         if (page) {
+            // Signed in: text the page added after it loaded (a feed, a toast) is masked too.
+            if (signed && !page.isClosed())
+                await collectPageTexts(page);
             try {
                 await page.close();
             }
@@ -270,14 +362,19 @@ export async function renderPage(url, timeoutMs = 20000) {
  * (e.g. injecting axe-core). The caller MUST call close().
  */
 export async function renderPageRaw(url, timeoutMs = 25000, opts = {}) {
+    // Signed in, a page off the site is refused before anything is sent to it.
+    const offSite = signedInScope() ? signedInUrlProblem(url) : null;
+    if (offSite)
+        return { ok: false, page: null, error: offSite, close: async () => { } };
     try {
         await assertRedirectChainAllowed(url);
     }
     catch (e) {
         return { ok: false, page: null, error: e.message, close: async () => { } };
     }
-    const browser = await getBrowser();
-    if (!browser) {
+    const signed = signedInScope();
+    const browser = signed ? null : await getBrowser();
+    if (!signed && !browser) {
         return {
             ok: false,
             page: null,
@@ -287,10 +384,25 @@ export async function renderPageRaw(url, timeoutMs = 25000, opts = {}) {
     }
     let page = null;
     try {
-        page = await openPage(browser);
+        if (signed) {
+            const got = await signedInPage(url);
+            if (!got.page)
+                return { ok: false, page: null, error: got.problem, close: async () => { } };
+            page = got.page;
+        }
+        else {
+            page = await openPage(browser);
+        }
         await guardPage(page);
         await page.setViewportSize({ width: 1280, height: 900 });
         const response = await navigate(page, url, timeoutMs, opts.settle ?? true);
+        if (signed) {
+            const problem = await afterSignedInLoad(page, url);
+            if (problem) {
+                await page.close().catch(() => undefined);
+                return { ok: false, page: null, error: problem, close: async () => { } };
+            }
+        }
         const p = page;
         return {
             ok: true,
@@ -299,6 +411,9 @@ export async function renderPageRaw(url, timeoutMs = 25000, opts = {}) {
             status: response ? response.status() : 200,
             finalUrl: p.url() || url,
             close: async () => {
+                // Signed in: text the page added while it was checked (a feed, a toast) is masked too.
+                if (signed && !p.isClosed())
+                    await collectPageTexts(p);
                 try {
                     await p.close();
                 }
@@ -317,6 +432,7 @@ export async function renderPageRaw(url, timeoutMs = 25000, opts = {}) {
                 /* ignore */
             }
         }
-        return { ok: false, page: null, error: `Could not load ${url}: ${e?.message ?? "navigation failed"}`, close: async () => { } };
+        const left = leftSiteMessage(page, url);
+        return { ok: false, page: null, error: left ?? `Could not load ${url}: ${e?.message ?? "navigation failed"}`, close: async () => { } };
     }
 }

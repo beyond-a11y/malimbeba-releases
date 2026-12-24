@@ -10,10 +10,10 @@ Malimbe is honest about limits: automated checks are necessary but not sufficien
 
 | Where | How |
 |---|---|
-| VS Code (GitHub Copilot) | Add `npx -y malimbeba@0.10.0` as an MCP server (or use the install link on the [Malimbe page](https://beyond-a11y.github.io/malimbeba-releases/)) |
+| VS Code (GitHub Copilot) | Add `npx -y malimbeba@0.11.0` as an MCP server (or use the install link on the [Malimbe page](https://beyond-a11y.github.io/malimbeba-releases/)) |
 | Claude Code | `/plugin marketplace add beyond-a11y/malimbeba-releases` then `/plugin install malimbe@beyond-a11y` |
-| Claude Desktop | Download `malimbeba-0.10.0.mcpb` from [the 0.10.0 release](https://github.com/beyond-a11y/malimbeba-releases/releases/tag/v0.10.0) and double-click it |
-| Cursor and any other MCP client | `npx -y malimbeba@0.10.0` |
+| Claude Desktop | Download `malimbeba-0.11.0.mcpb` from [the 0.11.0 release](https://github.com/beyond-a11y/malimbeba-releases/releases/tag/v0.11.0) and double-click it |
+| Cursor and any other MCP client | `npx -y malimbeba@0.11.0` |
 
 Requires Node.js 20 or later. Browser-based audits use an installed Chrome or Edge.
 
@@ -48,6 +48,7 @@ Plans: https://www.beyond-a11y.com/product-page/malimbe-by-beyond-a11y
 - `a11y_browser_check`: Check browser readiness for audits
 - `a11y_build_acr`: Build an Accessibility Conformance Report (VPAT 2.5, WCAG 2.2 A/AA)
 - `a11y_acr_set_level`: Set or clear a reviewer's conformance level in an ACR draft
+- `a11y_signin`: Sign in to a site for signed-in audits
 
 ## Documents
 

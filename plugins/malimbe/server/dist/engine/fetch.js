@@ -8,6 +8,7 @@ import { outboundFetch } from "./outbound.js";
 import { explainNetworkError } from "./net.js";
 import { detectChallenge, unauditableReason } from "./challenge.js";
 import { detectStack, pickHeaders, staticStackEvidence } from "./stack.js";
+import { signedInScope } from "./signin.js";
 const HARD_PAGE_CAP = 20;
 const MAX_REDIRECTS = 10;
 /** The static fetch reads at most this much of a page; real pages are far smaller. */
@@ -223,6 +224,13 @@ export function addRenderedResults(result, page, withHumanChecks, ruleIds) {
  * Always reports which mode actually produced the markup.
  */
 export async function obtainHtml(url, render) {
+    // Signed in, only the sign-in window will do: a fetch would audit the signed-out page.
+    if (signedInScope()) {
+        if (render === "static") {
+            return { html: "", mode: "static", status: 0, ok: false, finalUrl: url, runtime: [], error: "Signed-in audits run in the sign-in window; render 'static' would audit the signed-out page. Use render 'browser' or 'auto'." };
+        }
+        render = "browser";
+    }
     if (render === "browser" || render === "auto") {
         const r = await renderPage(url);
         if (r && r.mode === "browser") {
@@ -261,12 +269,22 @@ export async function obtainHtml(url, render) {
 /**
  * Breadth-first crawl of same-origin pages starting at startUrl, auditing each.
  * @param maxPages Requested page cap (clamped to 1..20).
+ * @param listed Pages to audit after startUrl instead of following links. Signed in, links are
+ *   never followed (they could be "Log out" or "Delete account"): only startUrl and these.
  */
-export async function crawlAudit(startUrl, maxPages, ruleIds, render = "auto") {
+export async function crawlAudit(startUrl, maxPages, ruleIds, render = "auto", listed) {
     const cap = Math.max(1, Math.min(HARD_PAGE_CAP, Math.floor(maxPages) || 1));
     const start = stripHash(startUrl);
     const seen = new Set([start]);
     const queue = [start];
+    const followLinks = !listed?.length && !signedInScope();
+    for (const u of listed ?? []) {
+        const s = stripHash(u);
+        if (!seen.has(s)) {
+            seen.add(s);
+            queue.push(s);
+        }
+    }
     const pages = [];
     // Landing URLs already audited. Keyed on where a request ended up, not what
     // was asked for: www.ryan.com redirects to ryan.com, and the crawl then
@@ -295,7 +313,7 @@ export async function crawlAudit(startUrl, maxPages, ruleIds, render = "auto") {
         const audited = addRenderedResults(auditHtml(f.html, ruleIds), f, false, ruleIds);
         const stack = f.stackEvidence ? detectStack(f.stackEvidence) : undefined;
         pages.push({ url, status: f.status, ok: true, renderMode: f.mode, result: audited, ...(stack ? { stack } : {}), ...(landed !== url ? { finalUrl: landed } : {}) });
-        if (pages.length < cap) {
+        if (followLinks && pages.length < cap) {
             for (const link of sameOriginLinks(f.html, f.finalUrl)) {
                 if (!seen.has(link) && seen.size < cap * 10) {
                     seen.add(link);

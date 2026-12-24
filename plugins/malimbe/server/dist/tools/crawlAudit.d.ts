@@ -2,7 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { type RenderPreference } from "../engine/fetch.js";
 import { type Standards } from "../rules/standards.js";
 /** A crawl, audited and aggregated as a11y_crawl_audit does. */
-export declare function runCrawlAudit(url: string, maxPages: number, render: RenderPreference, ruleIds?: string[], standards?: Standards): Promise<{
+export declare function runCrawlAudit(url: string, maxPages: number, render: RenderPreference, ruleIds?: string[], standards?: Standards, urls?: readonly string[]): Promise<{
     payload: {
         pages: {
             url: string;

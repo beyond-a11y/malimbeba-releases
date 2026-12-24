@@ -345,6 +345,31 @@ input:focus-visible + .knot strong::before,input:focus-visible + .knot strong::a
               <span class="hint">For internal/repo targets: also check rendered widgets against this design-system's pattern (a11y_audit_axe's source_pattern).</span>
             </label>
           </fieldset>
+          <fieldset aria-describedby="signin-hint">
+            <legend>Signed-in pages</legend>
+            <label class="toggle"><input type="checkbox" id="opt-signed-in">
+              <span>Audit as me, signed in<small>For account pages. Malimbe opens its own window and you sign in there yourself: it never sees your password.</small></span></label>
+            <div id="signin-wrap" hidden>
+              <label class="field" for="signin-url">
+                <span>Sign-in page (optional)</span>
+                <input type="url" id="signin-url" name="signin-url" placeholder="https://example.com/login" inputmode="url">
+                <span class="hint">Leave it empty to start on the URL to audit.</span>
+              </label>
+              <div class="out-actions">
+                <button type="button" class="btn secondary" id="signin-open">Open sign-in window</button>
+                <button type="button" class="btn secondary" id="signin-end">End sign-in</button>
+              </div>
+              <p class="hint" id="signin-status" role="status"></p>
+              <label class="field" for="signin-pages">
+                <span>More pages to audit (optional, one address per line)</span>
+                <textarea id="signin-pages" name="signin-pages" rows="3" placeholder="https://example.com/account/settings" style="width:100%; font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:10px 12px;"></textarea>
+                <span class="hint">Signed in, Malimbe follows no links (one could be Log out or Delete account), so it audits only the URL to audit and these.</span>
+              </label>
+              <label class="toggle"><input type="checkbox" id="opt-keep-text">
+                <span>Show page text<small>Only for test accounts with dummy data. Otherwise names, messages, amounts and IDs are masked in the report.</small></span></label>
+            </div>
+            <p class="hint" id="signin-hint">One site at a time. The sign-in stays only in that window's memory. It ends when you end it, close the window, leave it unused for 15 minutes, or stop Malimbe.</p>
+          </fieldset>
           <fieldset aria-describedby="std-hint std-error">
             <legend>Standards to audit against</legend>
             <label class="toggle"><input type="checkbox" id="std-wcag" checked>
@@ -527,6 +552,10 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
       stdWcag: $("std-wcag").checked,
       stdEn: $("std-en").checked,
       enEdition: $("en-edition").value,
+      signedIn: $("opt-signed-in").checked,
+      signInUrl: $("signin-url").value.trim(),
+      signInPages: $("signin-pages").value.split(/\s*\n\s*/).map(function (p) { return p.trim(); }).filter(Boolean).slice(0, 19),
+      keepPageText: $("opt-keep-text").checked,
       mcp: $("opt-mcp").checked,
       tests: $("opt-tests").checked
     };
@@ -591,6 +620,7 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
       includeMcpSetup: s.mcp,
       agent: s.agent,
       standards: standardsOf(s) || undefined,
+      signedIn: s.signedIn ? { signInUrl: s.signInUrl || undefined, pages: s.signInPages, keepPageText: s.keepPageText } : undefined,
     });
   }
 
@@ -604,7 +634,8 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
     $("ds-image-wrap").hidden = !(s.mode === "generate" && s.dsKind === "screenshot");
     if ($("ds-image-wrap").hidden) { $("ds-image-preview").hidden = true; $("ds-image-status").textContent = ""; }
     $("prov-ref-wrap").hidden = !(s.mode === "audit" && s.provKind !== "deployed");
-    $("max-pages-wrap").hidden = !(s.mode === "audit" && s.crawl);
+    $("max-pages-wrap").hidden = !(s.mode === "audit" && s.crawl && !s.signedIn);
+    $("signin-wrap").hidden = !(s.mode === "audit" && s.signedIn);
     $("run-btn").hidden = s.mode !== "audit";
     $("en-edition-wrap").hidden = !(s.mode === "audit" && s.stdEn);
     var std = standardsOf(s);
@@ -702,6 +733,9 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
           platform: s.platform,
           wcag: s.stdWcag,
           en_301_549: s.stdEn ? s.enEdition : "off",
+          signed_in: s.signedIn,
+          keep_page_text: s.signedIn && s.keepPageText,
+          urls: s.signedIn ? s.signInPages : [],
         }),
       });
       var payload = await response.json();
@@ -716,6 +750,27 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
       button.disabled = false;
     }
   }
+  // ---- sign-in window (local Malimbe page only) --------------------------
+  // In an agent, the prompt tells it to call a11y_signin; here the page asks this server directly.
+  async function signIn(action) {
+    var s = state();
+    var status = $("signin-status");
+    if (window.location.protocol === "file:") { status.textContent = "Start the UI with malimbeba-ui (or npm run ui) to open a sign-in window from here."; return; }
+    var url = s.signInUrl || s.url;
+    if (action === "start" && !url) { status.textContent = "Enter the sign-in page or the URL to audit first."; $("signin-url").focus(); return; }
+    status.textContent = action === "start" ? "Opening the sign-in window…" : "Ending the sign-in…";
+    try {
+      var response = await fetch("/api/signin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: action, url: url }) });
+      var payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "The sign-in window could not be opened.");
+      status.textContent = action === "start"
+        ? "A Malimbe window is open. Sign in there, then run the audit. It covers " + payload.site + " and its subdomains." + (payload.note ? " " + payload.note : "")
+        : (payload.ended ? "Signed out: the window is closed and its sign-in is gone." : "No sign-in window was open.");
+    } catch (error) {
+      status.textContent = error && error.message === "Failed to fetch" ? "Start the Malimbe page with malimbeba-ui, then try again." : (error && error.message ? error.message : "The sign-in request failed.");
+    }
+  }
+
   function selectPrompt() {
     if (noStandardChosen()) return;
     var el = $("prompt"); el.focus();
@@ -753,6 +808,8 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
   $("handoff-download-btn").addEventListener("click", downloadHandoff);
   $("select-btn").addEventListener("click", selectPrompt);
   $("run-btn").addEventListener("click", runAudit);
+  $("signin-open").addEventListener("click", function () { signIn("start"); });
+  $("signin-end").addEventListener("click", function () { signIn("end"); });
 
   render();
 })();

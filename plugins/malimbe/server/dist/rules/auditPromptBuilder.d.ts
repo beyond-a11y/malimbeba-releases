@@ -22,6 +22,16 @@ export interface AuditPromptInput {
     agent?: Agent;
     /** WCAG, EN 301 549 or both (default WCAG only). */
     standards?: Standards;
+    /** Audit as the person signed in (a11y_signin). Ignored for kind "repo". */
+    signedIn?: SignedInPrompt;
+}
+export interface SignedInPrompt {
+    /** The site's sign-in page; defaults to the target. */
+    signInUrl?: string;
+    /** Pages to audit after the target. Signed in, links are never followed. */
+    pages?: string[];
+    /** Keep page text in results (test accounts with dummy data). */
+    keepPageText?: boolean;
 }
 /**
  * Classify an audit target the same way for both UIs: a filesystem-looking

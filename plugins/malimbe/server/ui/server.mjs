@@ -13,6 +13,7 @@ import { runCrawlAudit } from "../dist/tools/crawlAudit.js";
 import { applyStandardsToRun } from "../dist/rules/en301549.js";
 import { parseStandards } from "../dist/rules/standards.js";
 import { closeBrowser, htmlToPdf } from "../dist/engine/render.js";
+import { startSignIn, endSignIn, signInStatus, runSignedIn, maskForSignedIn, SignInError } from "../dist/engine/signin.js";
 import { ACR_LEVELS } from "../dist/engine/acr.js";
 import { acrToHtml } from "../dist/engine/acrHtml.js";
 import { writeAcr } from "../dist/engine/acrOutput.js";
@@ -88,16 +89,24 @@ async function readJson(req) {
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
+/** Audit as the page asked: signed in (in the sign-in window, masked unless keep_page_text) or not. */
 async function audit(input) {
+  if (input.signed_in !== true) return auditOnce(input);
+  return runSignedIn({ keepPageText: input.keep_page_text === true }, async () => maskForSignedIn(await auditOnce(input)));
+}
+
+async function auditOnce(input) {
   const url = String(input.url || "").trim();
   if (!url) throw new Error("Enter a URL first.");
-  const crawl = Boolean(input.crawl);
+  const urls = Array.isArray(input.urls) ? input.urls.map((u) => String(u).trim()).filter(Boolean).slice(0, 19) : [];
+  // Signed in, links are never followed: the named pages make a crawl.
+  const crawl = Boolean(input.crawl) || urls.length > 0;
   const maxPages = Math.max(1, Math.min(20, Number(input.max_pages) || 20));
   // WCAG, EN 301 549 or both, as the page's checkboxes say; refused when neither.
   const standards = parseStandards({ wcag: input.wcag, en_301_549: input.en_301_549 });
 
   if (crawl) {
-    const run = await runCrawlAudit(url, maxPages, "browser", undefined, standards);
+    const run = await runCrawlAudit(url, urls.length ? urls.length + 1 : maxPages, "browser", undefined, standards, urls);
     return { kind: "crawl", report: run.payload, markdown: run.markdown };
   }
 
@@ -105,8 +114,9 @@ async function audit(input) {
   const raw = await runAxeAudit(url, { scope, pageContext: true });
   if (raw.error) throw new Error(raw.error);
   const run = applyStandardsToRun(raw, standards);
-  const report = buildReport(run);
-  const evidence = createAuditEvidence(report, run, { kind: "deployed", ref: url });
+  // Signed in, the evidence file is masked too: it stays on disk after the sign-in ends.
+  const report = maskForSignedIn(buildReport(run));
+  const evidence = createAuditEvidence(report, maskForSignedIn(run), { kind: "deployed", ref: maskForSignedIn(url) });
   const saved = saveAuditEvidence(evidence);
   return {
     kind: "page",
@@ -186,7 +196,7 @@ const server = createServer(async (req, res) => {
     if (req.method === "POST" && !sameOriginJson(req)) {
       return sendJson(res, 403, { error: "Changes are accepted only as JSON from this Malimbe page." });
     }
-    const isApi = requestUrl.pathname === "/api/audit" || requestUrl.pathname.startsWith("/api/acr");
+    const isApi = requestUrl.pathname === "/api/audit" || requestUrl.pathname === "/api/signin" || requestUrl.pathname.startsWith("/api/acr");
     if (isApi) {
       const refusal = await licenceRefusal();
       if (refusal) return sendJson(res, 403, refusal);
@@ -199,8 +209,28 @@ const server = createServer(async (req, res) => {
       } catch (error) {
         return sendJson(res, 400, { error: error.message });
       }
-      const result = await audit(body);
-      return sendJson(res, 200, result);
+      try {
+        return sendJson(res, 200, await audit(body));
+      } catch (error) {
+        if (error instanceof SignInError) return sendJson(res, 409, { error: error.message });
+        throw error;
+      }
+    }
+    if (requestUrl.pathname === "/api/signin") {
+      if (req.method === "GET") return sendJson(res, 200, signInStatus());
+      if (req.method !== "POST") return sendJson(res, 405, { error: "Method not allowed." });
+      const body = await readJson(req);
+      try {
+        if (body.action === "start") {
+          const started = await startSignIn(String(body.url || "").trim());
+          return sendJson(res, 200, { ...signInStatus(), ...(started.replaced ? { replaced: started.replaced } : {}), ...(started.note ? { note: started.note } : {}) });
+        }
+        if (body.action === "end") return sendJson(res, 200, { ...signInStatus(), ended: await endSignIn() });
+        return sendJson(res, 400, { error: "action must be start or end." });
+      } catch (error) {
+        if (error instanceof SignInError) return sendJson(res, 400, { error: error.message });
+        throw error;
+      }
     }
     if (requestUrl.pathname.startsWith("/api/acr")) {
       try {
@@ -263,7 +293,7 @@ const server = createServer(async (req, res) => {
 });
 
 const shutdown = async () => {
-  await closeBrowser();
+  await Promise.allSettled([closeBrowser(), endSignIn()]);
   server.close(() => process.exit(0));
 };
 process.on("SIGINT", shutdown);

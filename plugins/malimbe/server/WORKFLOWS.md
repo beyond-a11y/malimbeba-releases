@@ -1,6 +1,6 @@
 # Choosing the right tool: Create vs. Audit
 
-Malimbe's 23 MCP tools and 6 Skills split into two everyday jobs — **generating**
+Malimbe's 24 MCP tools and 6 Skills split into two everyday jobs — **generating**
 new or changed UI, and **auditing** UI that already exists — plus a shared layer
 that turns either one into a release verdict. This page is a map, not a new
 source of truth: for the actual decision hierarchy and rules, see
@@ -81,6 +81,7 @@ in the [README](README.md#scope-and-honest-limits).
 | `a11y_audit_url` | MCP tool | Audit | Audits a live URL: axe-core and Malimbe's rendered checks in a browser, or static rules on the delivered HTML when no browser is available. The report says which ran. |
 | `a11y_crawl_audit` | MCP tool | Audit | Breadth-first same-origin crawl (up to 20 pages), aggregated into one site-level report with a pass/blocked verdict. Reports the stack once per origin, plus any path whose stack differs. |
 | `a11y_detect_stack` | MCP tool | Audit | Reports what a page is built on (CMS, framework, component libraries, overlays, third-party scripts) with evidence and confidence, and where each fix has to happen: native markup, platform template, custom component, or vendor. `a11y_audit_axe` and `a11y_crawl_audit` include the same detection, and the axe audit attributes findings to the widget or platform control that produced them. |
+| `a11y_signin` | MCP tool | Audit | Opens a visible Malimbe window where the person signs in to a site themselves (Malimbe never handles a password), so the tools that open live pages can audit signed-in pages with `signed_in: true`. One site at a time; the sign-in lives only in that window's memory and ends on request, after 15 minutes unused, when the window closes or when Malimbe stops. Signed in, links aren't followed, nothing is clicked, and page text, e-mail addresses, amounts and IDs are masked in results unless `keep_page_text` (test accounts with dummy data). |
 | `a11y_consistency_check` | MCP tool | Audit | Compares every component in the manifest against every other for library-wide drift — prop naming, tokens, duplicate pattern implementations. |
 | `a11y_build_audit_prompt` | MCP tool | Audit | Assembles a ready-to-paste audit prompt: classifies the target (repo / internal / external, single-page / crawl) and picks the right audit tool automatically. |
 | `accessibility-release-governance` | Skill | Verify & govern | Encodes the seven required gates, three risk tiers, and definition of done that make accessibility a release requirement rather than a suggestion. |

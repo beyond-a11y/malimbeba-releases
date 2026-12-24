@@ -5,6 +5,12 @@ The API may evolve ahead of a 1.0 release.
 
 ## [Unreleased]
 
+## [0.11.0] -- 2026-12-23 (audits of signed-in pages; crawl audits of listed pages)
+
+### Added
+- Audits of signed-in pages. `a11y_signin` opens a visible Malimbe window on a site's sign-in page and the person signs in there themselves, two-step codes included: Malimbe and the AI never handle a password. Then `a11y_audit_url`, `a11y_crawl_audit`, `a11y_audit_axe`, `a11y_audit_keyboard`, `a11y_audit_reading_order`, `a11y_audit_announcements`, `a11y_audit_status_messages` and `a11y_detect_stack` take `signed_in: true`. The window starts empty (never the person's own browser), and the sign-in lives only in its memory: no session file, nothing in any result. One site at a time; it ends on request, after 15 minutes unused, when the window is closed, or when Malimbe stops. Signed in, an audited page must be on that site and can't navigate away from it (a server redirect to another site still sends that site one request, but the page is closed before it loads, and pop-up windows are closed), crawls follow no links (they audit the pages named in the new `urls` option), nothing is clicked (the keyboard audit presses only Tab and Escape), and a signed-out fetch is never used in place of the window. Page text (including text a page adds after it loads), e-mail addresses, phone numbers, amounts, and IDs, names and queries in page addresses are masked in results and in saved evidence unless `keep_page_text` is set, for test accounts with dummy data. Known limits: single words of page text are masked in markup, quotes, ids and addresses but not in Malimbe's own sentences, and names under 7 letters are not found inside ids and paths. The page's own scripts run as the person, so opening a page has its usual effects (a message marked read). The local page has a "Signed-in pages" section with the same options.
+- `a11y_crawl_audit` takes `urls`: pages to audit after the start page instead of following links.
+
 ## [0.10.0] -- 2026-12-23 (EN 301 549 in audits; Claude Desktop validation-code fix; ACR PDFs pass PDF/UA-1)
 
 ### Added

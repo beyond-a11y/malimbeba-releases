@@ -62,11 +62,26 @@ function standardsArg(s) {
         return "";
     return s.wcag ? ` and en_301_549="${s.en}"` : ` and wcag=false and en_301_549="${s.en}"`;
 }
+/** Signed in: open the window, let the person sign in, audit with signed_in, end the sign-in. */
+function signedInSteps(input, kind, signedIn) {
+    const target = input.target || "<paste the URL to audit>";
+    const stArg = standardsArg(input.standards ?? WCAG_ONLY);
+    const keep = signedIn.keepPageText ? " and keep_page_text=true (a test account with dummy data)" : "";
+    const pages = (signedIn.pages ?? []).filter((p) => p.trim());
+    const start = `Call a11y_signin with action="start" and url="${signedIn.signInUrl || target}". A Malimbe window opens: ask the person to sign in there themselves and to tell you when they have. Never ask for their password or a code, and never try to sign in for them.`;
+    const audit = pages.length
+        ? `Run a11y_crawl_audit with url="${target}", urls=${JSON.stringify(pages)}, signed_in=true${keep}${stArg}. Signed in, links are not followed: only these pages are audited.`
+        : `Run a11y_audit_axe with url="${target}", scope="${kind}", signed_in=true${keep}${stArg}.`;
+    const masked = signedIn.keepPageText ? [] : ["Page text, e-mail addresses, amounts and IDs show as [page text], [email], [amount], [number] or :id in the results. Report the findings as they are; don't ask the person for what was masked."];
+    return [start, audit, ...masked, `When the audits are done, call a11y_signin with action="end".`];
+}
 /** The numbered STEPS unique to each kind/crawl combination — everything after is shared. */
 function leadingSteps(input, kind, crawl, maxPages) {
     const target = input.target || "<paste the URL or repo path to audit>";
     const spArg = sourcePatternArg(input.sourcePattern);
     const stArg = standardsArg(input.standards ?? WCAG_ONLY);
+    if (input.signedIn && kind !== "repo")
+        return signedInSteps(input, kind, input.signedIn);
     if (kind === "repo") {
         return [
             "Build or start the component preview (Storybook, dev server, or this repo's test harness).",
@@ -90,7 +105,9 @@ function leadingSteps(input, kind, crawl, maxPages) {
         "If it cannot launch a browser, run: malimbeba-doctor --fix (installs Chromium) — then try again, or fall back to a11y_audit_url (weaker: reads delivered HTML only, no source-pattern conformance).",
     ];
 }
-function toolsFor(kind, crawl) {
+function toolsFor(kind, crawl, signedIn = false) {
+    if (signedIn && kind !== "repo")
+        return ["a11y_signin", crawl ? "a11y_crawl_audit" : "a11y_audit_axe", "a11y_release_gate", "a11y_checklist"];
     if (kind === "repo")
         return ["a11y_audit_axe", "a11y_audit_html", "a11y_release_gate", "a11y_checklist"];
     if (crawl)
@@ -111,7 +128,7 @@ export function buildAuditPrompt(input) {
     const lines = [];
     lines.push(kind === "repo"
         ? `Audit the accessibility of the components in ${target} against ${against}.`
-        : `Audit the accessibility of ${target} against ${against}.`);
+        : `Audit the accessibility of ${target}${input.signedIn ? " as the person signed in" : ""} against ${against}.`);
     lines.push("");
     lines.push("AUTHORITATIVE SOURCES: " +
         (standards.wcag ? "WCAG 2.2 " + wcagLevel + ", " : "") +
@@ -137,7 +154,7 @@ export function buildAuditPrompt(input) {
     lines.push("");
     if (includeMcpSetup) {
         lines.push("TOOLS IN THE PAYLOAD (use them):");
-        lines.push(mcpSetupBlock(agent, toolsFor(kind, crawl)));
+        lines.push(mcpSetupBlock(agent, toolsFor(kind, crawl || Boolean(input.signedIn?.pages?.some((p) => p.trim())), Boolean(input.signedIn))));
         lines.push("");
     }
     lines.push("SUCCESS CRITERIA: the audit ends in a release-gate verdict, and no critical accessibility defect may remain open. Treat any critical issue as a release blocker and say plainly whether this is shippable.");
