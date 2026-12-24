@@ -7,11 +7,11 @@
 <link rel="icon" type="image/png" href="assets/malimbe-favicon-32.png">
 <link rel="canonical" href="https://beyond-a11y.github.io/malimbeba-releases/">
 <link rel="alternate" type="text/plain" href="llms.txt">
-<meta name="description" content="Malimbe helps AI coding agents build accessible components and audit sites and unhosted code against WCAG 2.2 Level A and AA, and the European standard EN 301 549 — inside your agentic coding tool. By Beyond A11y.">
+<meta name="description" content="Highly rigorous, end-user-focused accessibility for teams that build with AI coding agents. Measured against WCAG 2.2 Level A and AA and EN 301 549. By Beyond A11y.">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication",
  "name":"Malimbe by Beyond A11y","alternateName":["Malimbe"],
- "description":"Malimbe is a rules-based accessibility testing tool, built on axe-core, for AI coding agents. It works inside Claude Code, GitHub Copilot in VS Code, and other MCP clients, to build and audit WCAG 2.2 accessible components.",
+ "description":"Malimbe is a rules-based accessibility testing tool for AI coding agents. It brings highly rigorous, end-user-focused accessibility to Claude Code, GitHub Copilot in VS Code, and other MCP clients.",
  "applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux",
  "softwareVersion":"0.11.1",
  "url":"https://www.beyond-a11y.com/product-page/malimbe-by-beyond-a11y",
@@ -162,35 +162,29 @@
     <div class="wrap">
       <p class="kicker">What it does</p>
       <h2 id="what-h">Three jobs, one tool.</h2>
-      <p class="section-intro">Malimbe is an MCP server plus encoded expertise. It rides inside the coding agent you already use, so accessibility happens where the code is written — not in a scan after the fact.</p>
+      <p class="section-intro">Malimbe is among the most comprehensive accessibility toolkits made for AI coding agents. It works inside the agent you already use, so accessibility happens where the code is written, not in a scan after the fact.</p>
       <div class="grid">
         <div class="card">
           <h3>Build</h3>
-          <p>Describe a component in plain words. Malimbe maps it to the correct ARIA pattern and writes a prompt carrying the full keyboard and focus contract — the parts agents usually get wrong.</p>
+          <p>Describe what you need in plain words. Your agent starts from sound accessibility practice, including the parts agents usually get wrong.</p>
         </div>
         <div class="card">
           <h3>Review</h3>
-          <p>Audit a live site, an internal URL, or code that isn't hosted yet — served locally and scanned for real. Findings ranked by how badly they block a user, not raw counts. Each audit also names what the site is built on, so your team knows where fixes belong.</p>
+          <p>A highly rigorous review of live sites, internal pages, and work that isn't published yet. Results are ordered by how much they get in a person's way, and they point your team to where each fix belongs.</p>
         </div>
         <div class="card">
           <h3>Govern</h3>
-          <p>A release gate with enforced provenance, a component manifest that remembers verdicts and expires exceptions, and consistency checks across a whole design system.</p>
+          <p>One consistent accessibility standard across your team and design system, with evidence behind every release decision.</p>
         </div>
       </div>
       <div class="panel" style="margin-top:24px">
-        <h3>New in 0.5.0: know where each fix goes</h3>
-        <p>A list of failures only helps if you know whose code to change. Malimbe now tells you what a site is built on — its content platform, framework, component libraries, and common accessibility overlays — and shows the evidence for each. Then it tells you where each fix has to happen:</p>
+        <h3>What's new</h3>
         <ul>
-          <li><strong>In your own markup</strong>, when your team wrote it.</li>
-          <li><strong>In a platform template</strong>, when a platform like SharePoint or Liferay generates the code.</li>
-          <li><strong>In a custom component</strong>, when a third-party widget, such as a carousel, needs replacing.</li>
-          <li><strong>With the vendor</strong>, when an embedded tool controls it.</li>
+          <li><strong>Behind the sign-in:</strong> review the pages your customers see after they sign in. You sign in yourself; Malimbe and your AI assistant never handle the password.</li>
+          <li><strong>European coverage:</strong> choose WCAG 2.2, EN 301 549, or both.</li>
+          <li><strong>Ready for enterprise review:</strong> stronger security, company network support, and draft conformance reports.</li>
         </ul>
-        <p style="margin:0">When a failure comes from a specific widget or platform control, Malimbe points to it. When it can't tell, it says so instead of guessing. It also warns you about known platforms past their end of support, such as SharePoint Server 2016 and 2019.</p>
-      </div>
-      <div class="panel" style="margin-top:24px">
-        <h3>New in 0.6.0: install from the directories you already use</h3>
-        <p style="margin:0">Malimbe now installs from npm, as a Claude Code plugin, and as a Claude Desktop bundle. The 30-day trial starts the first time it runs. After the trial, Malimbe needs a paid validation code to run. The Skills now come from the Malimbe server itself, so your agent always reads the version that matches your install.</p>
+        <p style="margin:0">The best way to see how it works is to use it. The trial includes every tool for 30 days.</p>
       </div>
     </div>
   </section>
@@ -203,10 +197,10 @@
           <h2 id="fit-h">One line in your editor config.</h2>
           <p class="section-intro">Malimbe is model- and platform-agnostic. The same package serves every agentic surface through the standard MCP protocol — no lock-in to one assistant.</p>
           <ul class="checks">
-            <li>Ships pre-built. Install from npm, as a Claude Code plugin, or as a Claude Desktop bundle</li>
-            <li>Finds your installed Chrome or Edge automatically; no forced downloads, no mysterious hangs</li>
+            <li>Ready to use: install from npm, as a Claude Code plugin, or as a Claude Desktop bundle</li>
+            <li>Works with the Chrome or Edge you already have</li>
             <li><code>malimbeba doctor</code> hands you your exact, ready-to-paste editor config — no path-guessing</li>
-            <li>Static checks always work, even with no browser present</li>
+            <li>Runs on your own computer and reviews only what you point it at</li>
           </ul>
         </div>
         <div class="panel">
@@ -230,8 +224,8 @@
       <p class="section-intro">Most accessibility tooling either flags defects after the fact or overpromises "one-click compliance." Malimbe does neither. It works where code is generated, enforces evidence, and is candid about its limits.</p>
       <blockquote class="quote">Automated checks are necessary, not sufficient. Malimbe tells you what it verified, what it couldn't, and what still needs a human.</blockquote>
       <div class="honest">
-        <h3>The provenance gate</h3>
-        <p>Every release verdict is tied to a named, auditable artifact — a deployed URL, a package version, a build SHA. Pasted or unverifiable code can't pass the automated gate. It's a direct, enforced answer to the fair question "can I trust an AI to judge accessibility?"</p>
+        <h3>Evidence, not guesswork</h3>
+        <p>Malimbe is rules-based. A release decision has to rest on evidence your team can check, not on an AI's opinion. It's a direct answer to the fair question "can I trust an AI to judge accessibility?"</p>
       </div>
     </div>
   </section>
