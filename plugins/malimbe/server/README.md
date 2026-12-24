@@ -4,18 +4,15 @@
 
 **Accessibility, built into the agentic-coding loop.**
 
-Malimbe is an accessibility engine for developers who build with AI coding
-agents. It lets you generate accessible components, stand up and audit a design
-system, and review your own or external sites against **WCAG 2.2 Level A and
-AA** — without leaving the tools you already code in.
+Malimbe is among the most comprehensive accessibility toolkits made for AI coding
+agents. It brings a highly rigorous, end-user-focused accessibility practice to the
+place your team already writes code, measured against **WCAG 2.2 Level A and AA** and,
+when you choose it, the European standard **EN 301 549**.
 
-It ships as a Model Context Protocol (MCP) server, a set of encoded-expertise
-Skills that the server serves (`a11y://skills`), and plain-language
-prompt-building UIs. The MCP server is the plumbing,
-the Skills are the practitioner judgment, and the UIs are the front door.
-Malimbe is used regularly in Claude Code and in GitHub Copilot in VS Code. It is a
-standard stdio MCP server, so other MCP clients such as Codex, Cursor and Claude
-Desktop can launch it too; those have not been tested end to end.
+It is rules-based, runs on your own computer, and was built by an accessibility
+practitioner with 15 years of experience. Malimbe is used regularly in Claude Code and in
+GitHub Copilot in VS Code. Other MCP clients such as Codex, Cursor and Claude Desktop can
+launch it too; those have not been tested end to end.
 
 Malimbe is a product of **Beyond-A11y, LLC** — [beyond-a11y.com](https://beyond-a11y.com).
 
@@ -50,18 +47,18 @@ Without registry access, install the offline tarball of the version you want (be
 
 **Offline or no npm registry access?** From the public
 [Malimbe releases](https://github.com/beyond-a11y/malimbeba-releases/releases) page, download
-`malimbeba-0.11.1-offline.tgz`. It carries every dependency, so npm installs it without
+`malimbeba-0.11.2-offline.tgz`. It carries every dependency, so npm installs it without
 contacting the registry:
 ```bash
-npm install -g --offline ./malimbeba-0.11.1-offline.tgz
+npm install -g --offline ./malimbeba-0.11.2-offline.tgz
 ```
-The plain `malimbeba-0.11.1.tgz` on that page is the npm package; installing it downloads its
-dependencies (about 100 packages) from the registry. For Claude Desktop, `malimbeba-0.11.1.mcpb`
+The plain `malimbeba-0.11.2.tgz` on that page is the npm package; installing it downloads its
+dependencies (about 100 packages) from the registry. For Claude Desktop, `malimbeba-0.11.2.mcpb`
 on the same page also carries its dependencies; open it with Claude Desktop. With no internet
 access Malimbe cannot download a browser for its rendered audits, so point it at an installed
 one: `A11Y_BROWSER_CHANNEL=msedge` or `A11Y_BROWSER_PATH` (see CONFIG.md), then run
 `malimbeba-doctor` to check. Each release also carries a CycloneDX SBOM
-(`malimbeba-0.11.1.cdx.json`) and the third-party notices for every dependency. The releases
+(`malimbeba-0.11.2.cdx.json`) and the third-party notices for every dependency. The releases
 repository also holds the Claude Code plugin. The source repository is private.
 
 After purchase, activate the validation code sent to you:
@@ -88,7 +85,7 @@ anonymous fingerprint of the computer. To replace a computer, run
 works for 7 days; `malimbeba-license computer <code>` then shows how to get one that
 needs no connection. Trial codes are not tied to a computer and are never sent.
 
-**The Skills need a validation code.** The Skills (see What's included) are
+**The Skills need a validation code.** The Skills are
 encrypted inside the package and open only with a validation code issued on or
 after 2026-12-12. The free 30-day trial code comes from the $0 order on the
 [Malimbe product page](https://www.beyond-a11y.com/product-page/malimbe-by-beyond-a11y);
@@ -106,8 +103,7 @@ client at all. Run:
 malimbeba-ui
 ```
 and open **http://127.0.0.1:4173** in any browser. It's a local-only server
-that runs WCAG 2.2 A+AA audits (axe-core, in a headless browser) directly from
-the page, with no agent in the loop. Malimbe sends no telemetry. With a subscription
+that runs accessibility reviews directly from the page, with no agent in the loop. Malimbe sends no telemetry. With a subscription
 code it checks the code online at activation and each renewal. The browser it
 starts loads the pages you audit, and an installed Chrome or Edge can make its own
 background requests to its maker. Tested on Windows and Linux; not tested on
@@ -124,115 +120,37 @@ and how to report a vulnerability.
 
 ## Why Malimbe
 
-Most accessibility tooling sits at the two ends of the workflow: scanners
-(axe, Lighthouse, WAVE, Pa11y) that check finished pages, and overlay vendors
-that bolt a widget onto a live site. Malimbe works in the middle — at the
-moment components are *generated* — and enforces accessibility as a release
-requirement rather than a suggestion.
+Most accessibility problems are found after the work is finished, when they cost the
+most to fix. Malimbe works at the moment the code is written, and keeps working through
+release.
 
-Its guiding principle is honesty about what automation can and cannot prove:
+- **Build.** Describe what you need in plain words. Your agent starts from sound
+  accessibility practice instead of guesswork.
+- **Review.** A highly rigorous review of live sites, internal pages and work that isn't
+  published yet, with results ordered by how much they get in a person's way.
+- **Govern.** One consistent standard across a team or design system, with evidence
+  behind every release decision.
+- **Report.** Clear results for developers, managers and procurement, including draft
+  conformance reports.
 
-> **Static analysis is necessary, but not sufficient.**
+Practitioner Skills add expert judgment to all four. They open with a validation code,
+which is free for the trial.
 
-A rules pass can flag a missing label, but it cannot confirm that a keyboard
-user can operate a menu, that a screen reader announces state changes, or that
-a flow is cognitively clear. Malimbe says so out loud. It assists and it
-gates — it never pretends to *guarantee* conformance. That framing keeps the
-tool credible and keeps its users out of legal trouble.
-
----
-
-## What it does
-
-**Build** — Describe a component in plain language and Malimbe maps everyday
-phrasing to the right ARIA Authoring Practices pattern (a "searchable dropdown"
-becomes a combobox, a "kebab menu" becomes a menu button), says which pattern it
-assumed when you ask for guidance, and puts the full keyboard and focus contract
-into the prompt your agent receives.
-
-**Review** — Audit a public URL, an internal or localhost URL, or component
-files from your repo.
-Malimbe runs an axe-core audit of record (WCAG 2.2 A + AA) in a real browser,
-plus static rules for cases a scanner can catch on its own. It can crawl a site
-same-origin (up to 20 pages), and review *unhosted* component code before it is
-ever deployed. Reports can also map findings to EN 301 549 (V4.1.1, or V3.2.1),
-alone or together with WCAG; the clauses Malimbe has no check for are listed
-for a person (see AUDIT-COVERAGE.md).
-
-**Govern** — Enforce a definition of done across a whole design system: seven
-required quality gates, three component risk tiers, a manifest of what has
-actually passed, cross-component consistency checks, and a release gate that
-**hard-blocks on any critical defect** and treats provenance as a first-class,
-enforced input. A claim that a component passed only satisfies the gate when
-it is backed by a verifiable reference — a deployed URL, a package version, or
-a commit SHA.
-
----
-
-The server exposes a suite of accessibility tools (component authoring guidance,
-paired build/audit prompt builders that stay in sync with everything below, URL
-and crawl audits, an axe audit of record, platform and stack detection that
-says where each fix has to happen, pre-production review of unhosted
-code, a manifest and library-status rollup, a consistency check, a
-provenance-enforcing release gate, and a browser-readiness check) plus four
-resources — `a11y://policy`, `a11y://ruleset`, `a11y://references`, and
-`a11y://ux-guidance` — so an agent can read the governing policy, rule set,
-curated external references, and UX guidance directly. The Skills are served as
-resources too (see What's included).
-
-Browser-backed audits use Playwright with a layered fallback: Malimbe will
-reuse an installed Chrome or Edge where it can (zero download), discover a
-system browser, or provision one on request via `malimbeba doctor --fix`.
-
----
-
-## What's included
-
-- **MCP server** — Node/TypeScript, launched over stdio (see Getting started, above).
-- **Skills** — `accessible-ui-design`, `ux-best-practices`,
-  `accessible-component-authoring`,
-  `accessibility-auditing`, `audit-reporting`, and
-  `accessibility-release-governance`, served by the Malimbe server as MCP
-  resources (`a11y://skills` lists them; `a11y://skills/<name>` is one Skill)
-  and as prompts. They are not installed as files; their text is encrypted in
-  the package and opens only with a validation code issued on or after
-  2026-12-12 (the free trial code or a paid one; see Getting started). A
-  seventh, `malimbeba-dev`
-  (build, test, review-gate, and release workflow), is for work on Malimbe's
-  own source and is not served. The Skills encode the decision
-  hierarchy, non-negotiables, provenance-first audit discipline, human-readable
-  reporting, coherent visual design, and the gate/tier governance model, encoded
-  so an agent applies them consistently.
-- **[WORKFLOWS.md](WORKFLOWS.md)** — a decision tree (create vs. audit) and a
-  table of every MCP tool and Skill, what it does, and when to reach for it.
-- **UIs** — a guided plain-language door, an expert view with source-of-truth
-  and provenance controls, and a component tester that renders pasted markup in
-  an isolated frame and reports findings by severity.
-- **Clean release package** — includes the runtime (which serves the Skills), installation and
-  usage documentation, UI assets, and demos. Test suites, build configuration,
-  templates, marketing pages, and customer-specific audit reports stay out of
-  the installable tarball.
-- **Reference component** — `<a11y-dialog>`, a dialog built on the native
-  `<dialog>` element with an explicit focus trap for slotted content. It ships
-  inside the `accessible-component-authoring` Skill (so it opens with a
-  validation code), passes its own `a11y_audit_demo` audit, and doubles as a
-  worked recipe.
-- **Example component** — `<malimbe-carousel>` ships as a file in `components/`.
-  Its manual reviews are not done and it has not been through the release gate.
+The best way to see how it works is to use it: the trial includes every tool for 30 days.
+Once it's installed, the included tutorial walks you through it, and your agent can tell
+you which tool to reach for.
 
 ---
 
 ## Scope and honest limits
 
-- Malimbe checks conformance signals and enforces process. It does **not**
-  replace manual verification: keyboard operation, screen-reader output, and
-  cognitive clarity are manual gates by design.
-- No automated check here detects *missing* semantics: a bare `<div>` "modal"
-  with no dialog role produces zero findings, in static and in browser mode. A
-  person has to recognise it. Every report ends with "Needs a human check",
-  listing what automation cannot decide.
-- The task-confidence score is a triage heuristic to help you prioritize, not a
-  measurement of real-user success.
+- Malimbe assists and gates. It does **not** guarantee conformance or legal compliance.
+- Automated checks are necessary, not sufficient. They can miss problems, including a
+  control that gives no sign of what it is. Keyboard operation, screen-reader output and
+  cognitive clarity still need a person.
+- Every audit report ends with what a person still needs to check.
+- Priority and confidence ratings help you decide what to fix first. They don't measure
+  how real users succeed.
 
 These are stated plainly because a tool that overclaims is worse than no tool.
 
@@ -249,8 +167,8 @@ These are stated plainly because a tool that overclaims is worse than no tool.
 
 ## Status
 
-**v0.11.1.** The engine, gates, Skills, UIs, and reference
-component are built and tested; the API may still evolve ahead of a 1.0 release.
+**v0.11.2.** Built and tested; details may still change ahead of a 1.0 release. See
+[RELEASE-NOTES.md](RELEASE-NOTES.md) for what's new.
 
 ## Support
 

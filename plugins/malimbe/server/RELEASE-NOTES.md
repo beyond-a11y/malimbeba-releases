@@ -1,0 +1,67 @@
+# Malimbe release notes
+
+Highlights of each release of Malimbe by Beyond-A11y, and anything you need to do
+when you upgrade. Questions about a change: info@beyond-a11y.com.
+
+## 0.11.2 (2026-12-24)
+
+- Clearer, shorter product information and release notes.
+- Fixed: a broken link in the tutorial.
+- Reviews and results work the same as in 0.11.1.
+
+## 0.11.1 (2026-12-24)
+
+- More dependable on busy or slower computers.
+
+## 0.11.0 (2026-12-23)
+
+- **Accessibility review reaches behind the sign-in.** You sign in yourself. Malimbe and
+  your AI assistant never handle the password, and Malimbe masks personal details in results by
+  default. Automatic masking can miss some, so use a test account where you can.
+- More control over which pages a site review covers.
+
+## 0.10.0 (2026-12-23)
+
+- **European coverage.** Choose WCAG 2.2, the European standard EN 301 549, or both.
+- Clearer, more readable reports, and conformance report PDFs built to a higher
+  accessibility standard.
+- Fixed: Malimbe in Claude Desktop could refuse to run when the optional code box was
+  left blank.
+
+## 0.9.0 (2026-12-17)
+
+- **Ready for enterprise review.** Stronger security, support for company networks, and
+  documentation for your security team.
+- **Draft conformance reports**, ready for a qualified reviewer to finish.
+- One seat now covers two computers for the same person.
+- **Security: upgrade if you use an earlier version.** Earlier versions of the browser-only
+  page (`malimbeba-ui`) let other websites open in the same browser run audits and read the results.
+- **Action for containers and root accounts:** set `A11Y_BROWSER_NO_SANDBOX=1`, or
+  browser audits stop with a message that says so. See CONFIG.md.
+
+## 0.8.0 to 0.8.2 (2026-12-15 to 2026-12-16)
+
+- **A deeper, more rigorous review**, with fewer false alarms. Results can differ from
+  earlier versions, so run your audits again after you upgrade.
+- Every report now says plainly what still needs a person to check.
+- Subscriptions renew by themselves while the plan is paid.
+- **Action:** Malimbe now needs Node.js 20 or later.
+
+## 0.7.0 (2026-12-13)
+
+- Practitioner Skills now open with your validation code. The trial code is free.
+
+## 0.6.0 and 0.6.1 (2026-11-18 to 2026-12-08)
+
+- Install from the tools you already use.
+- A new look, with accessibility fixes to Malimbe's own screens.
+
+## 0.5.0 and 0.5.1 (2026-11-16 to 2026-11-17)
+
+- **Know where each fix belongs**, so the right team gets the right work.
+- **Action if you automate on results:** a site review that couldn't cover every page is
+  now reported as incomplete. Treat only a pass as a pass.
+
+## 0.4.0 to 0.4.4 (2026-09-28 to 2026-10-23)
+
+- First public releases, with a browser-only option for people without a coding agent.

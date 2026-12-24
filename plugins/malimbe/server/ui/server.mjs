@@ -24,8 +24,7 @@ const carouselSource = resolve(root, "..", "components", "carousel.js");
 const tutorialMarkdown = resolve(root, "..", "TUTORIAL.md");
 const docs = new Map([
   ["/docs/README.md", resolve(root, "..", "README.md")],
-  ["/docs/WORKFLOWS.md", resolve(root, "..", "WORKFLOWS.md")],
-  ["/docs/AGENTS.md", resolve(root, "..", "AGENTS.md")],
+  ["/docs/CONFIG.md", resolve(root, "..", "CONFIG.md")],
   ["/docs/components/README.md", resolve(root, "..", "components", "README.md")],
 ]);
 const port = Number(process.env.MALIMBEBA_UI_PORT || 4173);

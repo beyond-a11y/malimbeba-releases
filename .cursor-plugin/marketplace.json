@@ -11,7 +11,7 @@
     {
       "name": "malimbe",
       "source": "plugins/malimbe",
-      "description": "Accessibility for coding agents: WCAG 2.2 A/AA audits, accessible component guidance, release gates."
+      "description": "Rigorous, end-user-focused accessibility for coding agents: build, review, govern to WCAG 2.2 AA."
     }
   ]
 }

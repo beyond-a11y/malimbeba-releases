@@ -138,8 +138,10 @@ an automated pass as “fully accessible.”
 
 ## Next steps
 
-- To learn what each MCP tool does, see [`WORKFLOWS.md`](WORKFLOWS.md).
+- To learn what Malimbe can do for the task in front of you, ask your coding agent.
+  It can see every Malimbe tool and what each one is for.
 - For detailed install and product information, see [`README.md`](README.md).
-- For the governing authoring rules, see [`AGENTS.md`](AGENTS.md).
+- For the rules Malimbe builds to, ask your agent to read the resource
+  `a11y://policy`.
 - To activate a purchased validation code, run
   `malimbeba-license activate YOUR-VALIDATION-CODE`.
