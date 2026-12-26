@@ -333,6 +333,7 @@ export async function renderPage(url, timeoutMs = 20000) {
             review: axe.review ? [axe.review, ...out.reviews] : out.reviews, facts: out.facts,
             axeFindings: axe.findings, ...(axe.axe ? { axe: axe.axe } : {}),
             status: response ? response.status() : 200, finalUrl: page.url() || url,
+            responseHeaders: response ? response.headers() : null,
         };
     }
     catch (e) {

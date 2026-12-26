@@ -34,7 +34,7 @@ export async function detectStackForUrl(url, render) {
                 catch {
                     docHtml = "";
                 }
-                const blocked = unauditableReason(page.status, docHtml);
+                const blocked = unauditableReason(page.status, docHtml, { headers: page.responseHeaders ?? null });
                 if (blocked)
                     return { ok: false, error: blocked.replace("audited", "inspected") };
                 const ev = await collectStackEvidence(page.page, url, page.responseHeaders ?? null);

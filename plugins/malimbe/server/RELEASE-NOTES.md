@@ -3,6 +3,12 @@
 Highlights of each release of Malimbe by Beyond-A11y, and anything you need to do
 when you upgrade. Questions about a change: info@beyond-a11y.com.
 
+## 0.11.3 (2026-12-25)
+
+- Clearer messages when a site's bot protection stops a review. Malimbe now says whether the site
+  showed a check you can complete or blocked the page outright, and, behind the sign-in, what may
+  have caused a refusal and how to find out.
+
 ## 0.11.2 (2026-12-24)
 
 - Clearer, shorter product information and release notes.

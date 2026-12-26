@@ -6,7 +6,7 @@ import { offSiteHost, renderPage } from "./render.js";
 import { assertUrlAllowed } from "./ssrfGuard.js";
 import { outboundFetch } from "./outbound.js";
 import { explainNetworkError } from "./net.js";
-import { detectChallenge, unauditableReason } from "./challenge.js";
+import { challengeVendor, unauditableReason } from "./challenge.js";
 import { detectStack, pickHeaders, staticStackEvidence } from "./stack.js";
 import { signedInScope } from "./signin.js";
 const HARD_PAGE_CAP = 20;
@@ -112,8 +112,9 @@ export async function fetchHtml(url, timeoutMs = 10000) {
         }
         const html = await readCapped(res);
         // A bot-protection challenge is not the site, even with HTTP 200.
-        if (detectChallenge(html)) {
-            return { url, finalUrl, status: res.status, ok: false, html: "", error: unauditableReason(res.status, html) };
+        const resHeaders = Object.fromEntries(res.headers);
+        if (challengeVendor(html, resHeaders)) {
+            return { url, finalUrl, status: res.status, ok: false, html: "", error: unauditableReason(res.status, html, { headers: resHeaders }) };
         }
         const h = res.headers;
         const setCookies = typeof h.getSetCookie === "function" ? h.getSetCookie() : (h.get("set-cookie") ? [h.get("set-cookie")] : []);
@@ -241,7 +242,7 @@ export async function obtainHtml(url, render) {
             const finalUrl = r.finalUrl ?? url;
             // Error pages and bot-protection challenges (which can be HTTP 200)
             // are not the page asked for.
-            const blocked = unauditableReason(status, r.html);
+            const blocked = unauditableReason(status, r.html, { headers: r.responseHeaders ?? null });
             if (blocked) {
                 return { html: "", mode: "browser", status, ok: false, finalUrl, runtime: [], error: blocked };
             }

@@ -310,7 +310,7 @@ export async function runAxeAudit(url, opts = {}) {
     catch {
         docHtml = "";
     }
-    const blocked = unauditableReason(page.status, docHtml);
+    const blocked = unauditableReason(page.status, docHtml, { headers: page.responseHeaders ?? null });
     if (blocked) {
         await page.close();
         return { ...base, error: blocked };
