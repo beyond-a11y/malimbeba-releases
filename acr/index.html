@@ -45,6 +45,9 @@ table.crit tbody th{width:13rem}
 table.crit td:nth-child(2){width:9rem}
 .lvl{display:inline-block;font-weight:600;font-size:.85rem;padding:.12rem .5rem;border-radius:999px;white-space:nowrap}
 .lvl.ok{background:var(--ok-bg);color:var(--ok-fg)}
+.lvl.part{background:#fdf0d5;color:#5c3b00}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .lvl.part{background:#4a3408;color:#ffe2a8}}
+:root[data-theme="dark"] .lvl.part{background:#4a3408;color:#ffe2a8}
 .lvl.na{background:var(--na-bg);color:var(--na-fg)}
 .legal{background:var(--legal);border-left:4px solid var(--fg);padding:.25rem 1.25rem 1rem;margin-top:2.5rem}
 .legal h2{border-top:0}
@@ -59,14 +62,15 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 <header class="top">
 <p class="eyebrow">Accessibility Conformance Report · WCAG Edition · VPAT® 2.5Rev</p>
 <h1>Malimbe by Beyond A11y Accessibility Conformance Report</h1>
-<p class="sub">WCAG 2.0, 2.1 and 2.2, Levels A and AA. Tested build: commit <code>7faab91</code>, 2026-12-07 to 2026-12-08. Report date December 8, 2026.</p>
+<p class="sub">WCAG 2.0, 2.1 and 2.2, Levels A and AA. Tested version: Malimbe 0.11.3, the current release, on December 30, 2026. Report date December 30, 2026.</p>
 </header>
 <main id="content" tabindex="-1">
 <ul class="summary" aria-label="Results at a glance">
 <li><b>56</b><span>A and AA criteria evaluated</span></li>
-<li><b>36</b><span>Supports</span></li>
-<li><b>20</b><span>Not Applicable</span></li>
-<li><b>0</b><span>Partially Supports or Does Not Support</span></li>
+<li><b>31</b><span>Supports</span></li>
+<li><b>19</b><span>Not Applicable</span></li>
+<li><b>6</b><span>Partially Supports</span></li>
+<li><b>0</b><span>Does Not Support</span></li>
 </ul>
 <nav class="toc" aria-labelledby="toc-h"><h2 id="toc-h">Contents</h2><ol><li><a href="#scope-and-evaluation-methods">Scope and evaluation methods</a></li>
 <li><a href="#table-1-success-criteria-level-a">Table 1: Success Criteria, Level A</a></li>
@@ -84,15 +88,15 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 <tbody>
 <tr>
 <th scope="row">Name of Product/Version</th>
-<td>Malimbe by Beyond A11y (beta) — repository beyond-a11y/malimbeba, branch main, commit 7faab91; untagged build (package.json reads 0.6.0, and the tested commit postdates the v0.6.0 tag)</td>
+<td>Malimbe by Beyond A11y, version 0.11.3 (npm package <code>malimbeba@0.11.3</code>, released December 26, 2026)</td>
 </tr>
 <tr>
 <th scope="row">Report Date</th>
-<td>December 8, 2026 (revises the report of October 14, 2026)</td>
+<td>December 30, 2026 (replaces the report of December 8, 2026)</td>
 </tr>
 <tr>
 <th scope="row">Product Description</th>
-<td>Malimbe is an accessibility toolkit for developers who build software with AI coding assistants. It runs as a Model Context Protocol (MCP) server inside tools such as Claude Code, Codex, Cursor and VS Code, and provides accessibility auditing (axe-core, WCAG 2.2 A and AA), pre-release review of unhosted code, release gating, and component guidance. It includes three browser-based interfaces: a guided prompt builder, an expert prompt builder, and a component tester.</td>
+<td>Malimbe is a rules-based accessibility testing tool for people who build software with AI coding assistants. It runs on the user's own computer as a Model Context Protocol (MCP) server inside tools such as Claude Code, Codex, Cursor and VS Code. It includes a set of local web pages: a guided prompt builder, an expert prompt builder that can also run an audit, a component tester and a quick-start tutorial.</td>
 </tr>
 <tr>
 <th scope="row">Contact Information</th>
@@ -156,80 +160,87 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 <th scope="row">Guided prompt builder (guided.html)</th>
 <td>Web interface</td>
 <td>Yes</td>
-<td>Default entry point; plain-language prompt building and audit-check mode</td>
+<td>Plain-language prompt building and check mode, with every optional section open and closed</td>
 </tr>
 <tr>
 <th scope="row">Expert prompt builder (index.html)</th>
 <td>Web interface</td>
 <td>Yes</td>
-<td>Tested in both Generate mode and Audit mode (the conditionally shown audit form)</td>
+<td>Generate and Audit modes, the standards and signed-in sections, error states, and a finished audit</td>
 </tr>
 <tr>
 <th scope="row">Component tester (component-tester.html)</th>
 <td>Web interface</td>
 <td>Yes</td>
-<td>Renders pasted component code in an isolated frame and lists findings</td>
+<td>With the flawed and the fixed sample</td>
+</tr>
+<tr>
+<th scope="row">Quick-start tutorial (tutorial.html)</th>
+<td>Web page</td>
+<td>Yes</td>
+<td>New in this report</td>
 </tr>
 <tr>
 <th scope="row">Audit reports</th>
-<td>Text shown in the expert view</td>
-<td>Yes, via the expert view</td>
-<td>The rendered audit report is plain text written into the same output element (<code>&lt;pre id="prompt"&gt;</code>) already covered by the expert-view tests; no separate interface</td>
+<td>Text shown in the expert prompt builder</td>
+<td>Yes, there</td>
+<td>Plain text in the page's output box</td>
 </tr>
 <tr>
-<th scope="row">Command-line readiness check (<code>malimbeba-doctor</code>)</th>
+<th scope="row">Demo pages (carousel, combobox, radio group, sample shop)</th>
+<td>Sample components for developers</td>
+<td>No</td>
+<td>Sample output, not Malimbe's interface. Scanned automatically at two widths in both themes: no violations. The sample shop's photos come from the internet and were not loaded.</td>
+</tr>
+<tr>
+<th scope="row">Page for reviewing a conformance report (acr.html)</th>
+<td>Web interface</td>
+<td>No</td>
+<td>Missing from the 0.11.3 package, so no 0.11.3 user can open it. Fixed for the next release.</td>
+</tr>
+<tr>
+<th scope="row">Command-line tools</th>
 <td>Terminal output</td>
-<td>No — excluded</td>
-<td>It produces terminal text, not web content, so WCAG's web-content criteria don't apply to it</td>
+<td>No</td>
+<td>Terminal text, not web content</td>
 </tr>
 <tr>
-<th scope="row">Host applications (Claude Code, Codex, Cursor, VS Code)</th>
+<th scope="row">Claude Code, Codex, Cursor, VS Code</th>
 <td>Third-party software</td>
 <td>No</td>
 <td>Outside Beyond-A11y's control</td>
 </tr>
 <tr>
-<th scope="row">Marketing website and landing page</th>
+<th scope="row">Product website</th>
 <td>Web</td>
 <td>No</td>
 <td>Not part of the licensed product</td>
 </tr>
 </tbody>
 </table></div>
-<p><strong>Mobile screen readers are out of scope.</strong> VoiceOver on iOS and TalkBack on Android are outside this report's scope for Malimbe entirely. Desktop VoiceOver on macOS remains in scope and is reported as Not Evaluated (see the disclosure below), not as out of scope.</p>
 <h3 id="evaluation-methods">Evaluation methods</h3>
-<p>This revision re-tests the three browser-based interfaces after a visual restyle (new feather-shaped buttons and mode choices, a hand-drawn selected-state line, bird mark images, a shared stylesheet and fonts, and a new focus ring). Automated and scripted testing ran on 2026-12-07 against commit <code>7faab91</code>, served locally (<code>node ui/server.mjs</code>). The first round of testing, for the October 14, 2026 report, ran on 2026-10-12 and 2026-10-13 against commit <code>f04f234</code>.</p>
-<ol>
-<li><strong>Automated testing.</strong> Real-browser axe-core scan (Playwright, WCAG 2.2 A and AA) on all three interfaces, in light and dark themes, including the expert view's Audit mode. axe-core 4.12.1; Chromium 158.0.8127.88 (Playwright build).</li>
-<li><strong>Independent tool cross-check.</strong> HTML_CodeSniffer 2.x (WCAG2AA standard), a different ruleset from axe-core, run in each page through Playwright.</li>
-<li><strong>Scripted checks.</strong> Tab-key walkthrough via Malimbe's <code>a11y_audit_keyboard</code> tool; reading order (<code>a11y_audit_reading_order</code>); accessible names (<code>a11y_audit_announcements</code>); status messages (<code>a11y_audit_status_messages</code>). Ambiguous automated flags were adjudicated by manual source inspection.</li>
-<li><strong>Measured visual checks.</strong> Text contrast by rendered-pixel sampling of every visible text element, because axe-core cannot judge text over the woven page background; feather-button labels measured at the glyph edges with their text halo, at 1280, 760 and 375 px widths. Focus-ring and border contrast against surrounding colours, confirmed by screenshot. Reflow at a 320 CSS px viewport and the WCAG 1.4.12 text-spacing override at 1280 and 320 px, measured and confirmed by full-page screenshots. Rendered size of every interactive control.</li>
-<li><strong>Manual screen reader testing.</strong> NVDA and JAWS, all three interfaces, performed 2026-12-08 by the owner on a preview of commit <code>8253c51</code>. The fixes made after that preview (commits <code>8f87713</code> and <code>7faab91</code>) were verified by automated and scripted checks only.</li>
-<li><strong>Manual resize and reflow testing.</strong> Real-browser text resize to 210% and zoom to 400%, performed 2026-12-08 by the owner on the same preview.</li>
-</ol>
-<p><strong>Assistive technology coverage disclosure.</strong> Screen reader testing used NVDA and JAWS. VoiceOver (desktop, macOS) is <strong>Not Evaluated</strong>: Beyond-A11y does not currently have Apple hardware in its testing toolkit. This is a standing limitation, disclosed in each remark where a Supports claim rests partly on screen reader testing.</p>
-<p><strong>Independent tool result.</strong> HTML_CodeSniffer reports 3 errors on <code>guided.html</code> and 3 on <code>index.html</code>, all technique G18 (contrast) on the feather-button titles. These are false positives: the tool reads the page colour behind the button, but each title sits on the feather image with a dark halo, and measured at the glyph edges those titles are 13.3:1 or higher. <code>component-tester.html</code>: 0 errors.</p>
-<p><strong>Audit mode tested directly.</strong> The expert view's conditionally shown Audit-mode form was opened and scanned with axe-core (WCAG 2.2 A/AA) on 2026-12-07: 0 violations.</p>
-<p><strong>Defects found and fixed before this report.</strong> Each fix was re-verified with a full axe-core re-scan. Found in the first round (October 2026):</p>
+<p>All testing was done on December 30, 2026 on the released package, installed from npm and served by its own local server, in Chromium 159.0.8154.112 on Linux.</p>
 <ul>
-<li>Missing <code>&lt;main&gt;</code> landmark on the component tester (1.3.1)</li>
-<li>No native submit control on the expert view's form (found by Pa11y)</li>
-<li>Two masthead links at 4.44:1 and 4.06:1 contrast (1.4.3; commit <code>eab8103</code>)</li>
-<li>Form-control borders at 1.38:1 contrast (1.4.11)</li>
-<li>Skip link invisible while focused (2.4.7)</li>
-<li>Results and mode changes not announced to screen readers (4.1.3; commit <code>a376e8c</code>)</li>
-<li>Theme-toggle emoji (🌙/☀) read aloud as part of the button's accessible name; now hidden from screen readers on all three interfaces, so the name is exactly "Dark mode" or "Light mode" (commit <code>91944af</code>)</li>
-<li>No skip link on the component tester after its new header controls were added (2.4.1; commit <code>f04f234</code>)</li>
+<li><strong>States covered:</strong> 11 states of the four pages, each in light and dark theme, at 1280 and 320 CSS px wide (44 runs), plus a finished audit report in both themes.</li>
+<li><strong>Automated testing:</strong> axe-core 4.14.1, WCAG 2.0, 2.1 and 2.2 A and AA rules, in every run. One rule failed, on the tutorial at 320 px (see 2.1.1).</li>
+<li><strong>Keyboard:</strong> every control in every run was reached with Tab, in page order, with a focus outline that nothing covered.</li>
+<li><strong>Text contrast:</strong> measured from rendered pixels, at the edges of the letters, for every visible piece of text, including the example text in empty fields. axe-core can't judge text over the patterned page background.</li>
+<li><strong>Reflow and text spacing:</strong> measured at 320 CSS px, and with the WCAG 1.4.12 spacing values applied at both widths.</li>
+<li><strong>Control edges and target sizes:</strong> measured from pixels and from rendered sizes.</li>
+<li><strong>Announcements:</strong> every live-region message was recorded while running audits, triggering errors, copying, and switching modes.</li>
+<li><strong>Source review:</strong> markup, link text, headings, titles, event handlers and time limits.</li>
 </ul>
-<p>Found in this revision (December 2026):</p>
+<p><strong>Screen readers were not run on 0.11.3.</strong> The last screen reader pass was by the owner, an accessibility specialist, with NVDA and JAWS on December 8, 2026, on a build from before 0.7.0: no issues found on the three pages that existed then. The standards and signed-in sections and the tutorial have not been heard with a screen reader. In this report, results for names, roles, structure and announcements rest on the methods above. VoiceOver has not been tested. Mobile screen readers are out of scope.</p>
+<p><strong>Correction to the December 8 report.</strong> Two of the faults below were already there and that report did not list them: the example text in dark theme (1.4.3) and the focus in the component tester (2.4.3).</p>
+<h3 id="known-faults">Known faults in 0.11.3</h3>
+<p>Five of the six are fixed in Malimbe's code and tested, and will ship in the next release. The time limit (2.2.1) is not fixed.</p>
 <ul>
-<li>Light theme: the small caption under a selected feather button measured 4.37:1 where it crossed the button's drop shadow; darkened, now 5.16:1 or higher (1.4.3; commit <code>8f87713</code>)</li>
-<li>Light theme: the skip link's focus ring measured 1.43:1 against the dark page surround; it now uses the pale focus colour, about 8:1 (1.4.11, 2.4.7; commit <code>8f87713</code>)</li>
-<li>The focusable prompt panels carried a name (<code>aria-label</code>) with no role, which ARIA 1.2 does not allow on a generic element; they are now named regions (4.1.2; commit <code>8f87713</code>; present since <code>f04f234</code>)</li>
-<li>Expert view at 320 to 400 px: mode-button titles ran up to 10 px off their buttons, more with user text spacing; in narrow buttons the title now sits under the feathers (1.4.10, 1.4.12; commit <code>7faab91</code>)</li>
-<li>Expert view under 900 px: the form reached 14 px past the page frame at 320 px (23 px with text spacing); fixed (1.4.10; commit <code>7faab91</code>; present since <code>f04f234</code>)</li>
+<li><strong>1.4.3 and 1.4.10:</strong> contrast in dark theme, and fields that run past their panel at 320 px in one state.</li>
+<li><strong>2.1.1:</strong> the tutorial's scrolling code samples.</li>
+<li><strong>2.2.1:</strong> the signed-in window's 15-minute limit.</li>
+<li><strong>2.4.3:</strong> focus in the component tester.</li>
+<li><strong>2.4.5:</strong> the tutorial isn't linked from the other pages.</li>
 </ul>
-<p>Every result records the test date and method so any finding can be re-run.</p>
 <h2 id="table-1-success-criteria-level-a">Table 1: Success Criteria, Level A</h2>
 <div class="table-wrap" role="region" tabindex="0" aria-labelledby="table-1-success-criteria-level-a"><table class="crit" aria-labelledby="table-1-success-criteria-level-a">
 <thead>
@@ -243,162 +254,162 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 <tr>
 <th scope="row">1.1.1 Non-text Content (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Automated axe-core scan clean on all three interfaces in both themes, including the expert view's Audit mode. Alt text reviewed by hand (2026-12-07). The bird mark beside each page name and the feather images behind the main buttons, links and mode choices are decorative and carry <code>alt=""</code>: visible text beside or on them names the page or the control. The design-system screenshot preview (<code>#ds-image-preview</code>) starts with <code>alt=""</code> while empty and gets a specific value (<code>"Preview of uploaded screenshot: " + filename</code>) when it shows content. The component tester's demo sample includes an image with no alt text on purpose: it is the defect the tester is built to find, shown inside the preview frame, not part of Malimbe's interface.</td>
+<td>Images are decorative and have empty alternative text; the words beside them name the page or control. The preview of an uploaded screenshot gets its file name as alternative text. The component tester's flawed sample has an image with no alternative text on purpose: it is the fault the tester is there to find.</td>
 </tr>
 <tr>
 <th scope="row">1.2.1 Audio-only and Video-only (Prerecorded) (2.0, 2.1, 2.2)</th>
 <td><span class="lvl na">Not Applicable</span></td>
-<td>None of the three interfaces contain any audio or video content.</td>
+<td>No audio or video.</td>
 </tr>
 <tr>
 <th scope="row">1.2.2 Captions (Prerecorded) (2.0, 2.1, 2.2)</th>
 <td><span class="lvl na">Not Applicable</span></td>
-<td>No prerecorded audio/video content exists anywhere in scope.</td>
+<td>No audio or video.</td>
 </tr>
 <tr>
 <th scope="row">1.2.3 Audio Description or Media Alternative (Prerecorded) (2.0, 2.1, 2.2)</th>
 <td><span class="lvl na">Not Applicable</span></td>
-<td>No prerecorded video content exists anywhere in scope.</td>
+<td>No video.</td>
 </tr>
 <tr>
 <th scope="row">1.3.1 Info and Relationships (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Automated axe-core scan clean on all three interfaces in both themes. The feather-shaped controls are real button, link and radio elements; their label and description are text inside the control, and the feather image is decorative. The focusable prompt panels on the guided and expert views are named regions (commit <code>8f87713</code>). Manual NVDA and JAWS testing by the owner on 2026-12-08, on a preview of commit <code>8253c51</code>: no issues found. The fixes made after that preview (commits <code>8f87713</code> and <code>7faab91</code>) were verified by automated and scripted checks only. Not Evaluated — VoiceOver (no Apple hardware currently in this organization's testing toolkit).</td>
+<td>Headings, landmarks, labelled fields, field groups with legends, and lists are in the markup. No axe-core violations in any state. Not heard with a screen reader on 0.11.3.</td>
 </tr>
 <tr>
 <th scope="row">1.3.2 Meaningful Sequence (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Ran <code>a11y_audit_reading_order</code> (real browser, compares DOM order to visual position) against all three interfaces. <code>guided.html</code> and <code>component-tester.html</code> clean, no mismatches. <code>index.html</code> flagged one jump (last form field to the output panel's heading) — reviewed: this is the same benign multi-column-layout case already established for 2.4.3 (options panel ends, output section heading begins; DOM/reading order is still logically correct, only visual position differs). No defect found.</td>
+<td>Reading and Tab order follow the markup in every state. On wide screens the output sits beside the form and is read after it.</td>
 </tr>
 <tr>
 <th scope="row">1.3.3 Sensory Characteristics (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Searched all copy for shape/color/position-only references ("the button on the," "click the blue," etc.) — none found.</td>
+<td>Instructions name controls by their text.</td>
 </tr>
 <tr>
 <th scope="row">1.4.1 Use of Color (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Every colour-coded state pairs colour with another cue. Severity tags state their level as text. A selected mode choice shows a hand-drawn line over its title, a shape cue, and exposes <code>aria-pressed</code> (buttons) or the checked state (radios). The drop shadow under a selected choice is extra, never the only cue.</td>
+<td>Selected choices also show a drawn line and expose their state. Severity is written in words.</td>
 </tr>
 <tr>
 <th scope="row">1.4.2 Audio Control (2.0, 2.1, 2.2)</th>
 <td><span class="lvl na">Not Applicable</span></td>
-<td>No audio content anywhere in scope.</td>
+<td>No audio.</td>
 </tr>
 <tr>
 <th scope="row">2.1.1 Keyboard (2.0, 2.1, 2.2)</th>
-<td><span class="lvl ok">Supports</span></td>
-<td>Scripted Tab walk (real browser, 2026-12-07; later commits did not change the tab order): <code>guided.html</code> 14/14, <code>index.html</code> 18/19, <code>component-tester.html</code> 8/8. The one unreached item on <code>index.html</code> is the second radio in the mode radiogroup, which Tab correctly skips (arrow keys move within the group); a confirmed false positive. Manual NVDA and JAWS testing by the owner on 2026-12-08, on a preview of commit <code>8253c51</code>: no issues found. Not Evaluated — VoiceOver (no Apple hardware currently in this organization's testing toolkit).</td>
+<td><span class="lvl part">Partially Supports</span></td>
+<td>Every control works from the keyboard in every state tested. The exception is the tutorial: at narrow widths its long code samples scroll sideways and the page doesn't make them focusable. Chromium lets the keyboard scroll them anyway (tested); a browser that doesn't would leave the end of those lines out of reach. Fixed for the next release.</td>
 </tr>
 <tr>
 <th scope="row">2.1.2 No Keyboard Trap (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>The scripted Tab walk flags a trap at the expert view's mode radiogroup, the same false positive as in the October 2026 report (Tab moves on; arrow keys move within the group). The walk found no trap on the other two pages. Manual NVDA and JAWS testing by the owner on 2026-12-08, on a preview of commit <code>8253c51</code>: no issues found. Not Evaluated — VoiceOver (no Apple hardware currently in this organization's testing toolkit).</td>
+<td>Tab entered and left every control and the preview frame in every state.</td>
 </tr>
 <tr>
 <th scope="row">2.1.4 Character Key Shortcuts (2.1, 2.2)</th>
 <td><span class="lvl na">Not Applicable</span></td>
-<td>No single-character keyboard shortcuts are implemented anywhere (searched for keydown/keypress handlers; none exist).</td>
+<td>No single-key shortcuts.</td>
 </tr>
 <tr>
 <th scope="row">2.2.1 Timing Adjustable (2.0, 2.1, 2.2)</th>
-<td><span class="lvl na">Not Applicable</span></td>
-<td>None of the three interfaces impose a time limit on any task — no session timeouts, no countdowns, no auto-expiring input.</td>
+<td><span class="lvl part">Partially Supports</span></td>
+<td>The optional window for auditing a page you have signed in to closes after 15 minutes without use. The page says so beforehand, and any use starts the time again, but there is no warning when it is about to close and no way to extend, change or turn off the limit. Nothing entered on Malimbe's own page is lost. Everything else in Malimbe has no time limit.</td>
 </tr>
 <tr>
 <th scope="row">2.2.2 Pause, Stop, Hide (2.0, 2.1, 2.2)</th>
 <td><span class="lvl na">Not Applicable</span></td>
-<td>None of the three interfaces contain moving, blinking, scrolling, or auto-updating content. (Status-message live regions announce brief, user-triggered updates, not continuous auto-updating content — out of this SC's scope.)</td>
+<td>Nothing moves, blinks or updates by itself.</td>
 </tr>
 <tr>
 <th scope="row">2.3.1 Three Flashes or Below Threshold (2.0, 2.1, 2.2)</th>
 <td><span class="lvl na">Not Applicable</span></td>
-<td>No flashing or strobing content exists anywhere in scope; <code>prefers-reduced-motion</code> is respected where any transition exists at all.</td>
+<td>Nothing flashes.</td>
 </tr>
 <tr>
 <th scope="row">2.4.1 Bypass Blocks (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>All three interfaces have a working "Skip to main content" link as the first Tab stop. Its focus ring was made visible against the dark page surround on 2026-12-07 (commit <code>8f87713</code>). Manual NVDA and JAWS testing by the owner on 2026-12-08, on a preview of commit <code>8253c51</code>: no issues found. Not Evaluated — VoiceOver (no Apple hardware currently in this organization's testing toolkit).</td>
+<td>The three tool pages start with a "Skip to main content" link. The tutorial has a named navigation landmark, a main landmark and headings.</td>
 </tr>
 <tr>
 <th scope="row">2.4.2 Page Titled (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Automated axe-core <code>document-title</code> check clean; each of the three interfaces has a descriptive, distinct <code>&lt;title&gt;</code>.</td>
+<td>Each page has its own descriptive title.</td>
 </tr>
 <tr>
 <th scope="row">2.4.3 Focus Order (2.0, 2.1, 2.2)</th>
-<td><span class="lvl ok">Supports</span></td>
-<td>Several heuristic "focus order vs. visual layout" flags across all three interfaces. Each one checked by hand against the markup lines up with either an intentional skip link ("Skip to main content") or a multi-column layout where an output/preview panel sits visually beside the input form — both are the tool's own documented benign case (DOM/reading order still correct; only visual position differs). No defect found.</td>
+<td><span class="lvl part">Partially Supports</span></td>
+<td>Focus follows a logical order, except in the component tester: opening the page, or running its check, leaves focus inside the preview frame near the bottom instead of where the person was. In the expert prompt builder, the Run button also loses focus while an audit runs, though Tab carries on from the same place. Both are fixed for the next release.</td>
 </tr>
 <tr>
 <th scope="row">2.4.4 Link Purpose (In Context) (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Automated axe-core confirms every link has an accessible name (none empty/unnamed). Link text manually reviewed against the current build (2026-10-13): 8 static links — <code>index.html</code>: "Skip to main content," "Not sure where to start? Use guided mode →," "Review this component." <code>guided.html</code>: "Skip to main content," "Open the expert view," "Review this component" (with a descriptive subtitle), "the expert view" (footer). <code>component-tester.html</code>: "Skip to main content," plus a conditional link, "← Back to the guided door" / "← Back to the expert view," shown only when launched from one of the other two. All descriptive out of context, none generic ("click here"/"read more"). Re-checked 2026-12-07 on commit <code>7faab91</code>: the same links and link text.</td>
+<td>Links name their destination, such as "Review this component" and "Back to the expert view".</td>
 </tr>
 <tr>
 <th scope="row">2.5.1 Pointer Gestures (2.1, 2.2)</th>
 <td><span class="lvl na">Not Applicable</span></td>
-<td>No multipoint or path-based gesture input anywhere (searched for drag/touch/pointer handlers; none exist).</td>
+<td>No multipoint or path-based gestures.</td>
 </tr>
 <tr>
 <th scope="row">2.5.2 Pointer Cancellation (2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>No <code>mousedown</code>-triggered actions found anywhere — every action fires on <code>click</code> (the up-event), which is cancelable by default.</td>
+<td>Actions happen on release, through native controls.</td>
 </tr>
 <tr>
 <th scope="row">2.5.3 Label in Name (2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Four <code>aria-label</code> attributes remain across the three pages: on the expert view's form, its mode radiogroup, and the two prompt regions. None of them names a control that has separate visible label text. Every button, link and mode choice takes its name from its visible text (checked on all three pages, 2026-12-07).</td>
+<td>Every control's name comes from its visible text.</td>
 </tr>
 <tr>
 <th scope="row">2.5.4 Motion Actuation (2.1, 2.2)</th>
 <td><span class="lvl na">Not Applicable</span></td>
-<td>None of the three interfaces use device motion (shake, tilt) as an input mechanism.</td>
+<td>No motion input.</td>
 </tr>
 <tr>
 <th scope="row">3.1.1 Language of Page (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Automated axe-core <code>html-has-lang</code>/<code>html-lang-valid</code> checks clean; all three interfaces declare <code>&lt;html lang="en"&gt;</code>.</td>
+<td>Every page declares English.</td>
 </tr>
 <tr>
 <th scope="row">3.2.1 On Focus (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>No <code>onfocus</code> handler anywhere triggers navigation or an unexpected context change (confirmed by reading the source — focus-related logic only updates visual/ARIA state).</td>
+<td>Focus alone changes nothing.</td>
 </tr>
 <tr>
 <th scope="row">3.2.2 On Input (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>The global <code>input</code>/<code>change</code> listeners only call <code>render()</code>, which updates on-page content; nothing auto-submits or auto-navigates on a field change.</td>
+<td>Changing a field updates the prompt on the page. It never submits or opens another page.</td>
 </tr>
 <tr>
 <th scope="row">3.2.6 Consistent Help (2.2)</th>
 <td><span class="lvl na">Not Applicable</span></td>
-<td>No help, contact, or support mechanism (link, chat, phone, email) exists anywhere within these three interfaces' scope.</td>
+<td>No help or contact mechanism is repeated across the pages.</td>
 </tr>
 <tr>
 <th scope="row">3.3.1 Error Identification (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>The one error condition in scope (submitting Audit mode with an empty URL) is identified in text via the live-region status message ("Enter a URL first") and focus is moved to the field in error.</td>
+<td>A missing address, an address that can't be opened, and no standard chosen are each explained in text and announced. For a missing address or standard, focus moves to the field. The text for an address that can't be opened also includes technical details.</td>
 </tr>
 <tr>
 <th scope="row">3.3.2 Labels or Instructions (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Every input-requiring field has a visible label or instructional text — covered across the 1.1.1, 2.4.4 and 2.4.6 checks.</td>
+<td>Every field has a visible label. Hints and examples sit beside fields that need a certain form.</td>
 </tr>
 <tr>
 <th scope="row">3.3.7 Redundant Entry (2.2)</th>
 <td><span class="lvl na">Not Applicable</span></td>
-<td>No multi-step process anywhere asks the user to re-enter information they already provided in the same process.</td>
+<td>No process asks for the same information twice.</td>
 </tr>
 <tr>
 <th scope="row">4.1.1 Parsing (2.0, 2.1)</th>
 <td><span class="lvl ok">Supports (WCAG 2.0 and 2.1)</span></td>
-<td>For WCAG 2.0 and 2.1, per W3C errata, this criterion is always satisfied for HTML and XML. Removed in WCAG 2.2.</td>
+<td>Always satisfied for HTML under the W3C errata. Removed in WCAG 2.2.</td>
 </tr>
 <tr>
 <th scope="row">4.1.2 Name, Role, Value (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Automated axe-core scan clean on all three interfaces in both themes, with no needs-review items left. One defect found and fixed: the focusable prompt panels carried a name with no role and are now named regions (commit <code>8f87713</code>). Mode choices expose <code>aria-pressed</code> or the checked state. Manual NVDA and JAWS testing by the owner on 2026-12-08, on a preview of commit <code>8253c51</code>: no issues found. The fixes made after that preview (commits <code>8f87713</code> and <code>7faab91</code>) were verified by automated and scripted checks only. Not Evaluated — VoiceOver (no Apple hardware currently in this organization's testing toolkit).</td>
+<td>Native controls throughout, each with a name. Selected and pressed states are exposed. No axe-core violations. Not heard with a screen reader on 0.11.3.</td>
 </tr>
 </tbody>
 </table></div>
@@ -415,122 +426,122 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 <tr>
 <th scope="row">1.2.4 Captions (Live) (2.0, 2.1, 2.2)</th>
 <td><span class="lvl na">Not Applicable</span></td>
-<td>No live audio/video content exists anywhere in scope.</td>
+<td>No live media.</td>
 </tr>
 <tr>
 <th scope="row">1.2.5 Audio Description (Prerecorded) (2.0, 2.1, 2.2)</th>
 <td><span class="lvl na">Not Applicable</span></td>
-<td>No prerecorded video content exists anywhere in scope.</td>
+<td>No video.</td>
 </tr>
 <tr>
 <th scope="row">1.3.4 Orientation (2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>No orientation-locking CSS anywhere (<code>@media (orientation:...)</code> absent).</td>
+<td>Works in any orientation.</td>
 </tr>
 <tr>
 <th scope="row">1.3.5 Identify Input Purpose (2.1, 2.2)</th>
 <td><span class="lvl na">Not Applicable</span></td>
-<td>No field on any of the three interfaces collects personal/user-identity information matching the SC's defined autocomplete taxonomy (name, email, address, etc.) — every text field collects project/tool configuration (a URL to audit, a design-system reference), not user data.</td>
+<td>No field asks for information about the user.</td>
 </tr>
 <tr>
 <th scope="row">1.4.3 Contrast (Minimum) (2.0, 2.1, 2.2)</th>
-<td><span class="lvl ok">Supports</span></td>
-<td>Axe-core cannot judge text over the woven page background and lists it as "needs review", so every visible text element on the three interfaces was measured by rendered-pixel sampling in both themes (2026-12-07). Lowest: 5.34:1 light, 6.43:1 dark. Feather-button labels were measured at the glyph edges, with their halo, at 1280, 760 and 375 px wide: titles 13.3:1 or higher, captions 5.16:1 or higher. One defect found and fixed: the caption under a selected button measured 4.37:1 in light theme where it crossed the button's shadow (commit <code>8f87713</code>). HTML_CodeSniffer reports the button titles as contrast failures because it reads the page colour, not the feather image and halo behind them; the measurements above show this is a false positive.</td>
+<td><span class="lvl part">Partially Supports</span></td>
+<td>Light theme passes, at 4.6 to 1 or more, except in the 320 px state below. Three faults, all fixed for the next release. In dark theme, example text in empty fields is 3.86 to 1. In dark theme, the small caption under a selected choice is as low as 3.87 to 1 where the choice glows behind it. At 320 px, with "Screenshot / mockup image" chosen in the expert prompt builder, hint text crosses the page frame and drops as low as 1.55 to 1. All other text passes in both themes.</td>
 </tr>
 <tr>
 <th scope="row">1.4.4 Resize Text (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Real-browser text resize to 210% on all three interfaces, performed 2026-12-08 by the owner on a preview of commit <code>8253c51</code>: no loss of content or functionality. The later fixes (commits <code>8f87713</code>, <code>7faab91</code>) were checked by the scripted reflow and text-spacing measurements below.</td>
+<td>The pages reflow at 320 CSS px, the width of 400% zoom, with every control present. The one layout fault at that width is under 1.4.10.</td>
 </tr>
 <tr>
 <th scope="row">1.4.5 Images of Text (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>No image contains text used in place of real text. The images are the bird mark (decorative), the feather images (decoration behind real text labels; the images contain no text) and a user-uploaded screenshot preview.</td>
+<td>No images of text.</td>
 </tr>
 <tr>
 <th scope="row">1.4.10 Reflow (2.1, 2.2)</th>
-<td><span class="lvl ok">Supports</span></td>
-<td>Scripted check (2026-12-07) at a 320 CSS px viewport on all three interfaces: no horizontal scrolling (measured) and content in one column (full-page screenshots checked). Two layout defects on the expert view were found and fixed (commit <code>7faab91</code>): mode-button titles running off their buttons, and the form reaching past the page frame. Real-browser zoom to 400% on all three interfaces, performed 2026-12-08 by the owner on a preview of commit <code>8253c51</code>: content reflows to one column with no loss of functionality.</td>
+<td><span class="lvl part">Partially Supports</span></td>
+<td>At 320 CSS px no page scrolls sideways and nothing is cut off. One state has a layout fault: in the expert prompt builder with "Screenshot / mockup image" chosen, fields and hints run up to 20 px past their panel, over the page frame. Fixed for the next release.</td>
 </tr>
 <tr>
 <th scope="row">1.4.11 Non-text Contrast (2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Measured 2026-12-07 in both themes. Text field, select and textarea borders: 4.7:1 or higher. Feather-button shapes against the page: 4.77:1 or higher. Focus ring: navy #0c3c60 in light theme, 9.4:1 or higher against the page and cards; pale blue #8cbcdb in dark theme, 7.9:1 or higher. The selected choice's hand-drawn line: 6.9:1 or higher against the feathers. One defect found and fixed: in light theme the skip link's ring measured 1.43:1 against the dark page surround; the skip link now uses the pale ring, about 8:1 (commit <code>8f87713</code>).</td>
+<td>Field and checkbox edges are 4.5 to 1 or more in both themes, and focus outlines are clear against every background tested.</td>
 </tr>
 <tr>
 <th scope="row">1.4.12 Text Spacing (2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>The standard WCAG 1.4.12 override CSS was injected into all three pages at 1280 and 320 px (2026-12-07). No horizontal overflow and no element clipping its text (both measured); full-page screenshots checked. One defect found and fixed: on the expert view at 320 to 400 px, mode-button titles ran off their buttons (commit <code>7faab91</code>).</td>
+<td>With the spacing values applied, no text is clipped or lost at 1280 or 320 px. At 320 px, with an upload field showing, the page then scrolls sideways by 47 px.</td>
 </tr>
 <tr>
 <th scope="row">1.4.13 Content on Hover or Focus (2.1, 2.2)</th>
 <td><span class="lvl na">Not Applicable</span></td>
-<td>No content appears on hover or focus. Hovering or focusing a button only lifts it slightly and adds a drop shadow; measured on every button and link, the page text does not change. The only title attribute is the preview frame's.</td>
+<td>Nothing appears on hover or focus.</td>
 </tr>
 <tr>
 <th scope="row">2.4.5 Multiple Ways (2.0, 2.1, 2.2)</th>
-<td><span class="lvl ok">Supports</span></td>
-<td>All three interfaces are now mutually reachable by real, verified links, not just reasoned around for a small toolset: <code>guided.html</code> and <code>index.html</code> already cross-linked to each other; both now also link to <code>component-tester.html</code> ("Review this component"), which links back to whichever of the two launched it. No page is a dead end or orphaned endpoint.</td>
+<td><span class="lvl part">Partially Supports</span></td>
+<td>The three tool pages link to each other. The tutorial can be opened only from its address, which the product's documentation gives; no page links to it. Fixed for the next release.</td>
 </tr>
 <tr>
 <th scope="row">2.4.6 Headings and Labels (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Clean heading-order/empty-heading results on every axe-core scan this round; every form field's label text reviewed and found descriptive (part of the 2.4.4, 1.1.1 and 3.3.2 checks).</td>
+<td>Headings and labels describe their sections and fields.</td>
 </tr>
 <tr>
 <th scope="row">2.4.7 Focus Visible (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Scripted Tab-through (2026-12-07) on all three interfaces in both themes, reading the computed focus style at every stop and checking screenshots. Every stop shows a 3px solid ring 3px outside the control (navy #0c3c60 in light theme, pale blue #8cbcdb in dark). Buttons also gain a drop shadow on focus. One defect found and fixed: the skip link's ring was barely visible against the dark page surround (commit <code>8f87713</code>). Focus inside the component tester's preview frame shows the user's own component as written, which is the content being tested.</td>
+<td>Every control shows an outline at least 2 px wide on keyboard focus, in both themes.</td>
 </tr>
 <tr>
 <th scope="row">2.4.11 Focus Not Obscured (Minimum) (2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>No <code>position: sticky</code> or <code>position: fixed</code> elements anywhere on any of the three pages — nothing can float over a focused control.</td>
+<td>No focused control was covered. The tutorial's section list stays in place on wide screens, beside the text rather than over it.</td>
 </tr>
 <tr>
 <th scope="row">2.5.7 Dragging Movements (2.2)</th>
 <td><span class="lvl na">Not Applicable</span></td>
-<td>No drag-and-drop interaction anywhere in scope.</td>
+<td>Nothing needs dragging.</td>
 </tr>
 <tr>
 <th scope="row">2.5.8 Target Size (Minimum) (2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Measured every interactive control's rendered size on all three pages (2026-12-07). Under 24 by 24 px: two inline text links (exempt as inline), and four native checkboxes (13 px on the guided view, 18 px on the expert view). Each checkbox meets the spacing exception: a 24 px circle centred on it overlaps no other target (measured). Each checkbox is also wrapped in its text label.</td>
+<td>Controls are at least 24 by 24 px, or have enough space around them (native checkboxes, the upload button and one number field), or are links in a sentence.</td>
 </tr>
 <tr>
 <th scope="row">3.1.2 Language of Parts (2.0, 2.1, 2.2)</th>
 <td><span class="lvl na">Not Applicable</span></td>
-<td>No passage anywhere is in a language other than the page's own declared <code>lang="en"</code> — searched for any <code>lang=</code> attribute beyond the root <code>&lt;html&gt;</code>; found none, meaning there's no language shift to mark in the first place.</td>
+<td>All text is in English.</td>
 </tr>
 <tr>
 <th scope="row">3.2.3 Consistent Navigation (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>All three pages share the masthead structure and relative order (logo/brand, context-dependent link, heading, intro, theme toggle). The component tester's back-link is a deliberate, contextual difference, not an inconsistency: <code>guided.html</code> and <code>index.html</code> are the two hub tools that always cross-link to each other and out to the component tester; the component tester needs a way back to whichever hub launched it. Same navigational role (a way to the other relevant tool), with content suited to each page's position in the flow.</td>
+<td>The three tool pages share the same header, in the same order.</td>
 </tr>
 <tr>
 <th scope="row">3.2.4 Consistent Identification (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>All three pages offer dark mode through the identical theme-toggle button: same icon, same "Dark mode"/"Light mode" label, same <code>aria-pressed</code> pattern, and a shared <code>malimbeba-ui-theme</code> storage key so the choice stays in sync across all three. Verified with an axe-core scan of the dark-mode rendered state as well as the light-mode default.</td>
+<td>The same function has the same name on each page.</td>
 </tr>
 <tr>
 <th scope="row">3.3.3 Error Suggestion (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>The same "Enter a URL first" message doubles as the correction suggestion — it states exactly what to do.</td>
+<td>Messages say what to do, such as "Enter a URL first" and "Choose at least one standard to audit against".</td>
 </tr>
 <tr>
 <th scope="row">3.3.4 Error Prevention (Legal, Financial, Data) (2.0, 2.1, 2.2)</th>
 <td><span class="lvl na">Not Applicable</span></td>
-<td>None of the three interfaces perform legal commitments, financial transactions, or deletion of user-controlled data.</td>
+<td>No legal, financial or data-changing transactions.</td>
 </tr>
 <tr>
 <th scope="row">3.3.8 Accessible Authentication (Minimum) (2.2)</th>
 <td><span class="lvl na">Not Applicable</span></td>
-<td>No authentication mechanism exists anywhere in these three interfaces.</td>
+<td>Malimbe has no sign-in of its own. In the signed-in window, the sign-in page belongs to the site being audited.</td>
 </tr>
 <tr>
 <th scope="row">4.1.3 Status Messages (2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Re-checked 2026-12-07 on commit <code>7faab91</code>. The status regions (<code>role="status"</code>, <code>aria-live="polite"</code>) hold "Build something selected." and "Check my work selected." on the guided view and "Generate mode selected." and "Audit mode selected." on the expert view. On the component tester they hold the outcome, for example "Blocked — 8 issue(s): 2 critical, 5 serious, 1 moderate.", both when the default sample renders on load and after "Build &amp; audit rendered output". The prompt and report panels are deliberately not live regions. Manual NVDA and JAWS testing by the owner on 2026-12-08, on a preview of commit <code>8253c51</code>: no issues found. Not Evaluated — VoiceOver (no Apple hardware currently in this organization's testing toolkit).</td>
+<td>Audit progress and completion, errors, mode changes, copying and results were each written to a live region without moving focus. Not heard with a screen reader on 0.11.3.</td>
 </tr>
 </tbody>
 </table></div>
