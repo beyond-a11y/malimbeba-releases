@@ -6,7 +6,8 @@
  * uses a fresh, empty browser context (never the person's own Chrome profile), so the sign-in
  * lives only in that context's memory: Malimbe writes no session file, and no tool result or
  * report carries a cookie. The sign-in ends on request, after SIGNIN_IDLE_MS unused, when the
- * window is closed, or when Malimbe stops.
+ * window is closed, or when Malimbe stops. SIGNIN_WARN_MS before that, a notice opens in the window
+ * with "Stay signed in" (WCAG 2.2.1), which starts the time again, as often as the person asks.
  *
  * While a tool runs signed in (runSignedIn), render.ts opens its pages in that context, keeps
  * the audited page on the signed-in site, collects the page's text for masking, and never falls
@@ -23,6 +24,8 @@ import { resolveBrowser, launchOptionsFrom, nodeTooOldReason, describeLaunchErro
 import { isBlockedHost } from "./ssrfGuard.js";
 import { withTimeout } from "./timeout.js";
 export const SIGNIN_IDLE_MS = 15 * 60_000;
+/** How long before the end the person is warned. */
+export const SIGNIN_WARN_MS = 2 * 60_000;
 const SIGNIN_NAV_TIMEOUT_MS = 30_000;
 const CLOSE_TIMEOUT_MS = 5_000;
 /** Raised when a signed-in audit can't run; its message says what to do. */
@@ -60,24 +63,86 @@ export function onSite(url, site) {
 export function signInStatus() {
     if (!session)
         return { active: false };
+    const endsAt = session.lastUsed + session.idleMs;
     return {
         active: true,
         site: session.site,
         startedAt: new Date(session.startedAt).toISOString(),
-        minutesUntilIdleEnd: Math.max(0, Math.ceil((session.lastUsed + SIGNIN_IDLE_MS - Date.now()) / 60_000)),
+        minutesUntilIdleEnd: Math.max(0, Math.ceil((endsAt - Date.now()) / 60_000)),
+        endsAt: new Date(endsAt).toISOString(),
+        endingSoon: session.running === 0 && Date.now() >= endsAt - session.warnMs,
     };
 }
 function touch(s) {
     s.lastUsed = Date.now();
-    if (s.timer)
-        clearTimeout(s.timer);
+    clearTimers(s);
+    closeNotice(s);
+    s.warnTimer = setTimeout(() => { if (session === s && s.running === 0)
+        void openNotice(s); }, s.idleMs - s.warnMs);
+    s.warnTimer.unref?.();
     s.timer = setTimeout(() => {
         if (session === s && s.running === 0)
             void endSignIn();
         else if (session === s)
             touch(s);
-    }, SIGNIN_IDLE_MS);
+    }, s.idleMs);
     s.timer.unref?.();
+}
+function clearTimers(s) {
+    if (s.timer)
+        clearTimeout(s.timer);
+    if (s.warnTimer)
+        clearTimeout(s.warnTimer);
+}
+function closeNotice(s) {
+    const notice = s.notice;
+    s.notice = undefined;
+    if (notice)
+        void notice.close().catch(() => undefined);
+}
+/** Start the time again. False when no window is open. */
+export function extendSignIn() {
+    if (!session)
+        return false;
+    touch(session);
+    return true;
+}
+/** The notice tab, while it is open (for tests). */
+export function signInNotice() {
+    return session?.notice ?? null;
+}
+const NOTICE_CSS = "body{font:1.125rem/1.6 system-ui,sans-serif;margin:0;padding:2rem;background:#fff;color:#16181d}main{max-width:40rem;margin:auto}" +
+    "button{font:inherit;padding:.6rem 1.2rem;margin:.5rem .75rem .5rem 0;border:2px solid #0c3c60;background:#fff;color:#0c3c60;cursor:pointer}button.main{background:#0c3c60;color:#fff}" +
+    ":focus-visible{outline:3px solid #0c3c60;outline-offset:3px}@media (prefers-color-scheme:dark){body{background:#15181e;color:#f2f3f5}button{border-color:#8cbcdb;background:#15181e;color:#8cbcdb}" +
+    "button.main{background:#8cbcdb;color:#0a0b0d}:focus-visible{outline-color:#8cbcdb}}";
+/** Open the notice in its own tab of the sign-in window. The audited site's pages are never touched. */
+async function openNotice(s) {
+    let page;
+    try {
+        page = await s.context.newPage();
+        if (session !== s || s.running > 0 || Date.now() < s.lastUsed + s.idleMs - s.warnMs)
+            return void (await page.close());
+        await page.exposeFunction("malimbeStay", () => { if (session === s)
+            touch(s); });
+        await page.exposeFunction("malimbeEnd", () => { if (session === s)
+            void endSignIn(); });
+        const time = new Date(s.lastUsed + s.idleMs).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+        const site = s.site.replace(/[&<>"]/g, "");
+        await page.setContent(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Your sign-in ends soon - Malimbe</title><style>${NOTICE_CSS}</style></head>` +
+            `<body><main><h1>Your sign-in ends soon</h1><p>Malimbe hasn't used your sign-in to <strong>${site}</strong> for a while. It ends at <strong>${time}</strong> and this window closes.</p>` +
+            `<p><button type="button" class="main" id="stay" onclick="malimbeStay()">Stay signed in</button><button type="button" onclick="malimbeEnd()">End the sign-in now</button></p></main></body></html>`);
+        await page.bringToFront();
+        await page.focus("#stay");
+        if (session !== s || s.running > 0 || Date.now() < s.lastUsed + s.idleMs - s.warnMs)
+            return void (await page.close());
+        s.notice = page;
+        page.on("close", () => { if (s.notice === page)
+            s.notice = undefined; });
+    }
+    catch {
+        // The window was closing: the sign-in ends with it.
+        await page?.close().catch(() => undefined);
+    }
 }
 /**
  * Open the sign-in window on url. One site per sign-in: a sign-in already open is ended first.
@@ -140,11 +205,10 @@ async function startSignInNow(url, opts) {
             return route.abort("blockedbyclient");
         return route.continue();
     });
-    const s = { browser, context, site: siteOf(parsed.hostname), startedAt: Date.now(), lastUsed: Date.now(), running: 0 };
+    const s = { browser, context, site: siteOf(parsed.hostname), startedAt: Date.now(), lastUsed: Date.now(), running: 0, idleMs: opts.idleMs ?? SIGNIN_IDLE_MS, warnMs: opts.warnMs ?? SIGNIN_WARN_MS };
     session = s;
     browser.on("disconnected", () => { if (session === s) {
-        if (s.timer)
-            clearTimeout(s.timer);
+        clearTimers(s);
         session = null;
     } });
     // Closing the window ends the sign-in. Audit tabs come and go; only when none is left and
@@ -171,8 +235,7 @@ export async function endSignIn() {
     session = null;
     if (!s)
         return false;
-    if (s.timer)
-        clearTimeout(s.timer);
+    clearTimers(s);
     try {
         await withTimeout(s.context.close(), CLOSE_TIMEOUT_MS, "sign-in context close");
     }

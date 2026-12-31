@@ -32,6 +32,8 @@ export async function runUrlAudit(url, render, ruleIds, standards = WCAG_ONLY) {
         };
     }
     const result = applyStandardsToResult(addRenderedResults(auditHtml(fetched.html, ruleIds), fetched, true, ruleIds), standards);
+    if (ruleIds?.length)
+        result.ruleIds = ruleIds;
     return {
         ok: true,
         markdown: urlAuditToMarkdown(url, fetched.finalUrl, result),

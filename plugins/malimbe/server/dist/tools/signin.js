@@ -1,11 +1,12 @@
 import { z } from "zod";
-import { startSignIn, endSignIn, signInStatus, runSignedIn, maskToolResult, SignInError, SIGNIN_IDLE_MS } from "../engine/signin.js";
+import { startSignIn, endSignIn, signInStatus, runSignedIn, maskToolResult, SignInError, SIGNIN_IDLE_MS, SIGNIN_WARN_MS } from "../engine/signin.js";
 /** Tools that can run signed in: every one that opens a live page. */
 export const SIGNED_IN_TOOLS = new Set([
     "a11y_audit_url", "a11y_crawl_audit", "a11y_audit_axe", "a11y_audit_keyboard", "a11y_audit_reading_order",
     "a11y_audit_announcements", "a11y_audit_status_messages", "a11y_detect_stack",
 ]);
 const IDLE_MINUTES = Math.round(SIGNIN_IDLE_MS / 60_000);
+const WARN_MINUTES = Math.round(SIGNIN_WARN_MS / 60_000);
 const signedInArgs = {
     signed_in: z
         .boolean()
@@ -55,7 +56,7 @@ export function registerSignInTool(server) {
         title: "Sign in to a site for signed-in audits",
         description: `Open a visible Malimbe browser window so the person can sign in to a site themselves, then audit its signed-in pages with signed_in: true on a11y_audit_url, a11y_crawl_audit, a11y_audit_axe, a11y_audit_keyboard, a11y_audit_reading_order, a11y_audit_announcements, a11y_audit_status_messages or a11y_detect_stack.
 
-Never ask the person for a password or a code, and never try to sign in for them: they sign in in the window, two-step codes included. The window opens on the computer running Malimbe and starts empty (not the person's own browser). The sign-in lives only in that window's memory: Malimbe saves no session, and no result carries it. It covers one site (the address's domain and its subdomains). It ends with action 'end', after ${IDLE_MINUTES} minutes unused, when the window is closed, or when Malimbe stops.
+Never ask the person for a password or a code, and never try to sign in for them: they sign in in the window, two-step codes included. The window opens on the computer running Malimbe and starts empty (not the person's own browser). The sign-in lives only in that window's memory: Malimbe saves no session, and no result carries it. It covers one site (the address's domain and its subdomains). It ends with action 'end', after ${IDLE_MINUTES} minutes unused (a notice in the window offers to stay signed in ${WARN_MINUTES} minutes before), when the window is closed, or when Malimbe stops.
 
 Signed-in audits open pages as the person: the page's own scripts run, so opening a page has its usual effects (a message marked read, a profile view). Malimbe follows no links and clicks nothing (the keyboard audit presses only Tab and Escape). Results are masked (page text, e-mail addresses, phone numbers, amounts, IDs in the site's addresses) unless keep_page_text is true, which is for test accounts with dummy data.
 
@@ -63,7 +64,7 @@ Args:
   - action ('start'|'status'|'end').
   - url (string, start only): the site's sign-in page.
 
-Returns: { active, site?, startedAt?, minutesUntilIdleEnd?, replaced?, note? }.`,
+Returns: { active, site?, startedAt?, minutesUntilIdleEnd?, endsAt?, endingSoon?, replaced?, note? }.`,
         inputSchema: InputSchema.shape,
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     }, async (args) => {
@@ -78,7 +79,7 @@ Returns: { active, site?, startedAt?, minutesUntilIdleEnd?, replaced?, note? }.`
                     `A Malimbe window is open on ${started.url}. Sign in there yourself (Malimbe never asks for your password). Then run the audit with signed_in: true; it covers ${started.site} and its subdomains.`,
                     started.replaced ? `The sign-in to ${started.replaced} was ended first: one site at a time.` : "",
                     started.note ?? "",
-                    `The sign-in ends with a11y_signin "end", after ${IDLE_MINUTES} minutes unused, when you close the window, or when Malimbe stops.`,
+                    `The sign-in ends with a11y_signin "end", after ${IDLE_MINUTES} minutes unused (a notice in the window lets you stay signed in), when you close the window, or when Malimbe stops.`,
                 ].filter(Boolean);
                 return { content: [{ type: "text", text: lines.join("\n\n") }], structuredContent: { ...status, ...(started.replaced ? { replaced: started.replaced } : {}), ...(started.note ? { note: started.note } : {}) } };
             }

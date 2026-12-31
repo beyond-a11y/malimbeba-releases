@@ -360,6 +360,10 @@ input:focus-visible + .knot strong::before,input:focus-visible + .knot strong::a
                 <button type="button" class="btn secondary" id="signin-end">End sign-in</button>
               </div>
               <p class="hint" id="signin-status" role="status"></p>
+              <div id="signin-warning" style="margin-bottom:14px" hidden>
+                <p class="hint" id="signin-warning-text" role="alert"></p>
+                <button type="button" class="btn" id="signin-stay">Stay signed in</button>
+              </div>
               <label class="field" for="signin-pages">
                 <span>More pages to audit (optional, one address per line)</span>
                 <textarea id="signin-pages" name="signin-pages" rows="3" placeholder="https://example.com/account/settings" style="width:100%; font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:10px 12px;"></textarea>
@@ -368,7 +372,7 @@ input:focus-visible + .knot strong::before,input:focus-visible + .knot strong::a
               <label class="toggle"><input type="checkbox" id="opt-keep-text">
                 <span>Show page text<small>Only for test accounts with dummy data. Otherwise names, messages, amounts and IDs are masked in the report.</small></span></label>
             </div>
-            <p class="hint" id="signin-hint">One site at a time. The sign-in stays only in that window's memory. It ends when you end it, close the window, leave it unused for 15 minutes, or stop Malimbe.</p>
+            <p class="hint" id="signin-hint">One site at a time. The sign-in stays only in that window's memory. It ends when you end it, close the window, leave it unused for 15 minutes, or stop Malimbe. Two minutes before the time is up, you can choose to stay signed in.</p>
           </fieldset>
           <fieldset aria-describedby="std-hint std-error">
             <legend>Standards to audit against</legend>
@@ -447,6 +451,7 @@ input:focus-visible + .knot strong::before,input:focus-visible + .knot strong::a
   </div>
 
   <p class="foot">This form calls the exact same prompt builders as the MCP tools <code>a11y_build_prompt</code> (generate) and <code>a11y_build_audit_prompt</code> (audit) — not a re-implementation, the same compiled code. Generation modes map to the release gate — a generated component should pass <code>a11y_release_gate</code> before merge; an audit should end in a gate verdict with no critical defects remaining.</p>
+  <p class="foot">New here? <a href="./tutorial.html">Read the quick-start tutorial</a>.</p>
   </main>
 </div>
 
@@ -715,9 +720,11 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
       setStatus("To run audits here, start the UI with malimbeba-ui (or npm run ui) and open http://127.0.0.1:4173/.");
       return;
     }
-    setStatus("Running the audit…");
+    // aria-disabled, not disabled: a disabled button drops keyboard focus to the top of the page.
     var button = $("run-btn");
-    button.disabled = true;
+    if (button.getAttribute("aria-disabled") === "true") return;
+    setStatus("Running the audit…");
+    button.setAttribute("aria-disabled", "true");
     try {
       if (window.location.protocol === "file:") {
         throw new Error("This copy was opened as a file. Run malimbeba-ui, then open http://127.0.0.1:4173/ to run audits here.");
@@ -747,7 +754,7 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
         ? "Start the Malimbe page with malimbeba-ui, then try again."
         : (error && error.message ? error.message : "The audit bridge could not be reached."));
     } finally {
-      button.disabled = false;
+      button.removeAttribute("aria-disabled");
     }
   }
   // ---- sign-in window (local Malimbe page only) --------------------------
@@ -766,9 +773,42 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
       status.textContent = action === "start"
         ? "A Malimbe window is open. Sign in there, then run the audit. It covers " + payload.site + " and its subdomains." + (payload.note ? " " + payload.note : "")
         : (payload.ended ? "Signed out: the window is closed and its sign-in is gone." : "No sign-in window was open.");
+      showSignInWarning(null);
+      watchSignIn(action === "start");
     } catch (error) {
       status.textContent = error && error.message === "Failed to fetch" ? "Start the Malimbe page with malimbeba-ui, then try again." : (error && error.message ? error.message : "The sign-in request failed.");
     }
+  }
+
+  // Warn before the sign-in's time limit, without moving focus.
+  var signInTimer = 0;
+  function watchSignIn(on) {
+    clearTimeout(signInTimer);
+    if (on) signInTimer = setTimeout(checkSignIn, window.signInPollMs || 15000);
+  }
+  async function checkSignIn() {
+    try {
+      var now = await (await fetch("/api/signin")).json();
+      if (!now.active) { showSignInWarning(null); $("signin-status").textContent = "The sign-in has ended. Open the sign-in window again to audit signed-in pages."; return; }
+      showSignInWarning(now.endingSoon ? now : null);
+    } catch (error) { /* the server stopped: the next request says so */ }
+    watchSignIn(true);
+  }
+  function showSignInWarning(now) {
+    var box = $("signin-warning");
+    if (!now) { box.hidden = true; $("signin-warning-text").textContent = ""; return; }
+    if (!box.hidden) return;
+    box.hidden = false;
+    $("signin-warning-text").textContent = "Your sign-in to " + now.site + " ends at " + new Date(now.endsAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + ".";
+  }
+  async function staySignedIn() {
+    try {
+      var kept = await (await fetch("/api/signin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "extend" }) })).json();
+      $("signin-status").textContent = kept.extended ? "You're still signed in to " + kept.site + "." : "The sign-in has ended. Open the sign-in window again.";
+      $("signin-end").focus();
+      showSignInWarning(null);
+      watchSignIn(Boolean(kept.extended));
+    } catch (error) { $("signin-status").textContent = "Start the Malimbe page with malimbeba-ui, then try again."; }
   }
 
   function selectPrompt() {
@@ -809,6 +849,7 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev
   $("select-btn").addEventListener("click", selectPrompt);
   $("run-btn").addEventListener("click", runAudit);
   $("signin-open").addEventListener("click", function () { signIn("start"); });
+  $("signin-stay").addEventListener("click", staySignedIn);
   $("signin-end").addEventListener("click", function () { signIn("end"); });
 
   render();

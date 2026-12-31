@@ -13,7 +13,7 @@ import { runCrawlAudit } from "../dist/tools/crawlAudit.js";
 import { applyStandardsToRun } from "../dist/rules/en301549.js";
 import { parseStandards } from "../dist/rules/standards.js";
 import { closeBrowser, htmlToPdf } from "../dist/engine/render.js";
-import { startSignIn, endSignIn, signInStatus, runSignedIn, maskForSignedIn, SignInError } from "../dist/engine/signin.js";
+import { startSignIn, endSignIn, extendSignIn, signInStatus, runSignedIn, maskForSignedIn, SignInError } from "../dist/engine/signin.js";
 import { ACR_LEVELS } from "../dist/engine/acr.js";
 import { acrToHtml } from "../dist/engine/acrHtml.js";
 import { writeAcr } from "../dist/engine/acrOutput.js";
@@ -225,7 +225,8 @@ const server = createServer(async (req, res) => {
           return sendJson(res, 200, { ...signInStatus(), ...(started.replaced ? { replaced: started.replaced } : {}), ...(started.note ? { note: started.note } : {}) });
         }
         if (body.action === "end") return sendJson(res, 200, { ...signInStatus(), ended: await endSignIn() });
-        return sendJson(res, 400, { error: "action must be start or end." });
+        if (body.action === "extend") return sendJson(res, 200, { extended: extendSignIn(), ...signInStatus() });
+        return sendJson(res, 400, { error: "action must be start, extend or end." });
       } catch (error) {
         if (error instanceof SignInError) return sendJson(res, 400, { error: error.message });
         throw error;

@@ -84,14 +84,37 @@ function groupBy(items, key) {
         out.set(key(item), [...(out.get(key(item)) ?? []), item]);
     return out;
 }
-function failureSentences(failing, total) {
+/**
+ * Of the pages with no failure for a criterion, those its checks all ran on (cleared) and the
+ * rest: some checks ran (partly) or none (unchecked). A page a check never reached is not a page without failures.
+ */
+export function pageTally(criterion, pages) {
+    const failing = failuresFor(criterion, pages);
+    // "consistency" compares pages with each other, so no single page runs it.
+    const checks = (CHECKS_BY_CRITERION[criterion] ?? []).filter((k) => k !== "consistency");
+    const rest = pages.filter((p) => !failing.has(p));
+    const cleared = rest.filter((p) => (checks.length ? checks.every((k) => checkRan(p, k)) : !!p.audit));
+    const left = rest.filter((p) => !cleared.includes(p));
+    const unchecked = left.filter((p) => !p.audit);
+    return {
+        failing, cleared, unchecked,
+        partly: left.filter((p) => p.audit),
+        // The report defines Does Not Support as failures on most pages: of those audited at all.
+        onMostPages: failing.size * 2 > pages.length - unchecked.length,
+    };
+}
+function failureSentences({ failing, cleared, partly, unchecked }) {
     const lines = [...failing].map(([page, findings]) => {
         const rules = [...groupBy(findings, (f) => f.ruleId)].map(([ruleId, fs]) => `${fs.length} × ${fs[0].title} (\`${ruleId}\`, ${worstImpact(fs)})`);
         return `${page.name}: ${rules.join("; ")}.`;
     });
-    const rest = total - failing.size;
-    if (rest > 0)
-        lines.push(`No failure on the other ${rest} page${rest === 1 ? "" : "s"}.`);
+    const pageCount = (count) => `${count} page${count === 1 ? "" : "s"}`;
+    if (cleared.length)
+        lines.push(`No failure on the other ${pageCount(cleared.length)}.`);
+    if (partly.length)
+        lines.push(`Not every check ran on ${pageCount(partly.length)}: ${partly.map((p) => p.name).join(", ")}; the checks that ran found no failure there.`);
+    if (unchecked.length)
+        lines.push(`Not checked on ${pageCount(unchecked.length)}: ${unchecked.map((p) => p.name).join(", ")}.`);
     return lines;
 }
 function reviewSentence(criterion, pages) {
@@ -122,21 +145,27 @@ function keyboardNote(criterion, pages) {
     const list = stopped.map((p) => `${p.name} (${p.keyboard.reachedCount} of ${p.keyboard.expectedCount})`).join(", ");
     return `The keyboard walk stopped before the end on ${list}; controls it did not reach are not counted as failures.`;
 }
-function automaticRow(c, pages) {
+/** The findings that count against a criterion, by page. Review-only rules never count. */
+export function failuresFor(criterion, pages) {
     const failing = new Map();
     for (const page of pages) {
-        const fs = pageFindings(page).filter((f) => f.wcag.includes(c.criterion) && !REVIEW_ONLY_RULES.has(f.ruleId));
+        const fs = pageFindings(page).filter((f) => f.wcag.includes(criterion) && !REVIEW_ONLY_RULES.has(f.ruleId));
         if (fs.length)
             failing.set(page, fs);
     }
+    return failing;
+}
+function automaticRow(c, pages) {
+    const tally = pageTally(c.criterion, pages);
+    const { failing } = tally;
     const checks = CHECKS_BY_CRITERION[c.criterion] ?? [];
     const missing = checks.filter((k) => !pages.every((p) => checkRan(p, k)));
     const n = pages.length;
     const extra = [keyboardNote(c.criterion, pages), reviewSentence(c.criterion, pages)].filter((s) => !!s);
     const manual = `Manual check: ${c.check}`;
     if (failing.size) {
-        const level = failing.size * 2 > n ? "Does Not Support" : "Partially Supports";
-        return { level, remarks: [...failureSentences(failing, n), ...extra, manual].join(" ") };
+        const level = tally.onMostPages ? "Does Not Support" : "Partially Supports";
+        return { level, remarks: [...failureSentences(tally), ...extra, manual].join(" ") };
     }
     if (!applies(c.when, pages)) {
         const what = WHEN_WORDS[c.when];

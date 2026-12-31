@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
-import { resolve, extname } from "node:path";
+import { resolve, extname, relative, isAbsolute, sep } from "node:path";
 const MIME = {
     ".js": "text/javascript",
     ".mjs": "text/javascript",
@@ -50,6 +50,11 @@ ${inlineScripts}
 </body>
 </html>`;
 }
+/** A text prefix test would also accept a sibling such as "<root>-old". */
+function isInside(root, abs) {
+    const rel = relative(root, abs);
+    return rel !== "" && rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}
 /**
  * Start an ephemeral loopback HTTP server that serves one demo page plus any
  * whitelisted local asset files. Binds to 127.0.0.1 on an OS-assigned port.
@@ -60,7 +65,7 @@ export async function serveDemo(spec, opts = {}) {
     const allow = new Map(); // encoded name -> absolute path
     for (const f of spec.assets?.files ?? []) {
         const abs = resolve(cwd, f);
-        if (!abs.startsWith(cwd)) {
+        if (!isInside(cwd, abs)) {
             throw new Error(`Refusing to serve asset outside the working directory: ${f}`);
         }
         if (!existsSync(abs) || !statSync(abs).isFile()) {
@@ -117,7 +122,7 @@ export function loadSourceFiles(paths) {
     const errors = [];
     for (const p of paths) {
         const abs = resolve(cwd, p);
-        if (!abs.startsWith(cwd)) {
+        if (!isInside(cwd, abs)) {
             errors.push(`Refusing to read outside the working directory: ${p}`);
             continue;
         }

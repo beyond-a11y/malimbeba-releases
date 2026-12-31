@@ -396,6 +396,14 @@ input:focus-visible + .knot strong::before,input:focus-visible + .knot strong::a
   }
 
   function run() {
+    // The audit focuses each control in the preview to see its focus ring; focus and scroll go back after.
+    var had = document.activeElement, top = window.scrollY;
+    function giveBack() {
+      if (document.activeElement !== $("frame")) return;
+      $("frame").blur();
+      if (had && had !== document.body && had !== $("frame")) had.focus({ preventScroll: true });
+      window.scrollTo(window.scrollX, top);
+    }
     $("status").textContent = "Rendering\u2026";
     var doc = '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
       '<style>body{font-family:system-ui,sans-serif;margin:12px;color:#111}</style></head><body>' +
@@ -411,6 +419,7 @@ input:focus-visible + .knot strong::before,input:focus-visible + .knot strong::a
           $("out").innerHTML = '<p style="color:var(--crit);margin:0">Audit error: ' + esc(e.message) + "</p>";
           $("status").textContent = "Audit error: " + e.message;
         }
+        giveBack();
       }, 250);
     };
     fr.srcdoc = doc;

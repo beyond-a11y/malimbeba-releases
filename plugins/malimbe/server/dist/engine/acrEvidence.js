@@ -29,6 +29,30 @@ export function findingsEvidence(j) {
         return undefined;
     return { findings: asArray(j.findings) };
 }
+// The static rule count of every release that did not record `ruleIds` in its results.
+const RULES_BEFORE_RULE_IDS = 19;
+/** Why a saved audit can't stand for "no defect found": it left findings out. */
+function leftFindingsOut(urlJson) {
+    const r = (urlJson.result ?? urlJson);
+    const standards = r.standards;
+    if (standards?.wcag === false && (standards.leftOut > 0 || standards.reviewLeftOut > 0))
+        return "with WCAG turned off";
+    const checked = r.summary?.rulesChecked;
+    const axeRules = r.axe?.rulesRun ?? 0;
+    if (r.ruleIds || (typeof checked === "number" && checked - axeRules < RULES_BEFORE_RULE_IDS))
+        return "with rule_ids";
+    return undefined;
+}
+/** The same page, give or take http/https, "www.", a trailing slash or a fragment. */
+function samePage(a, b) {
+    const plain = (url) => {
+        if (!URL.canParse(url))
+            return url;
+        const u = new URL(url);
+        return `${u.host.replace(/^www\./, "")}${u.pathname.replace(/\/+$/, "")}${u.search}`;
+    };
+    return plain(a) === plain(b);
+}
 const TOOL_FILES = {
     audit: "a11y_audit_url",
     keyboard: "a11y_audit_keyboard",
@@ -56,9 +80,22 @@ export function loadAcrEvidence(dir, pages) {
         const url = file(TOOL_FILES.audit);
         if (!url)
             throw new Error(`Missing ${key}__${TOOL_FILES.audit}.json in ${folder}.`);
-        const kb = file(TOOL_FILES.keyboard);
-        const ro = file(TOOL_FILES.readingOrder);
-        const sm = file(TOOL_FILES.statusMessages);
+        const why = leftFindingsOut(url);
+        if (why) {
+            throw new Error(`${key}__${TOOL_FILES.audit}.json in ${folder} was saved ${why}, so findings are missing from it. Run ${TOOL_FILES.audit} again without rule_ids and with wcag true.`);
+        }
+        const audited = [url.url, url.finalUrl].filter((u) => typeof u === "string");
+        const samePageFile = (tool) => {
+            const json = file(tool);
+            const tested = json?.url;
+            if (typeof tested === "string" && audited.length && !audited.some((u) => samePage(u, tested))) {
+                throw new Error(`${key}__${tool}.json tested ${tested}, but ${key}__${TOOL_FILES.audit}.json audited ${audited[audited.length - 1]}.`);
+            }
+            return json;
+        };
+        const kb = samePageFile(TOOL_FILES.keyboard);
+        const ro = samePageFile(TOOL_FILES.readingOrder);
+        const sm = samePageFile(TOOL_FILES.statusMessages);
         const audit = auditEvidence(url);
         const keyboard = kb && keyboardEvidence(kb);
         const readingOrder = ro && findingsEvidence(ro);

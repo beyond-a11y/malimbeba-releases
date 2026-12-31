@@ -30,11 +30,12 @@ export function findOrderMismatches(sequence, describe, subjectLabel) {
     for (let i = 1; i < sequence.length; i++) {
         const prev = sequence[i - 1];
         const cur = sequence[i];
-        if (cur.y < prev.y - ORDER_JUMP_THRESHOLD_PX) {
+        const from = cur.prevNow ?? prev;
+        if (cur.y < from.y - ORDER_JUMP_THRESHOLD_PX) {
             mismatches.push({
                 from: describe(prev),
                 to: describe(cur),
-                detail: `${subjectLabel} jumped ${Math.round(prev.y - cur.y)}px upward, against the top-to-bottom visual layout.`,
+                detail: `${subjectLabel} jumped ${Math.round(from.y - cur.y)}px upward, against the top-to-bottom visual layout.`,
             });
         }
     }

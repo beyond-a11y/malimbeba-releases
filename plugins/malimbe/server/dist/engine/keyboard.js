@@ -121,7 +121,7 @@ const MARK_CANDIDATES_SCRIPT = `(() => {
  *  nearest ancestor (crossing shadow boundaries) with role=dialog or
  *  alertdialog, a <dialog>, or aria-modal="true"; it is registered on the
  *  window so the walk can test or set it aside later by index. */
-const READ_ACTIVE_SCRIPT = `(() => {
+const READ_ACTIVE_SCRIPT = `((step) => {
   ${DEEP_ACTIVE_FN}
   ${DESC_FN}
   const hit = deepActive(document);
@@ -160,9 +160,34 @@ const READ_ACTIVE_SCRIPT = `(() => {
     };
     break;
   }
+  // Positions are relative to the window, and Tab scrolls. So the previous stop is measured
+  // again now: both are then seen in the same view, whatever scrolled in between.
+  // One Tab press can be read more than once (see readSettled); "previous" is the stop of an earlier press.
+  const walk = (window.__a11yWalk = window.__a11yWalk || { step: -1, now: null, before: null });
+  if (walk.step !== step) { walk.step = step; walk.before = walk.now; }
+  walk.now = el;
+  const before = walk.before;
+  const place = (n) => {
+    if (!n.isConnected || !n.getClientRects().length) return null;
+    // Focus was inside a frame this page can't read: the frame's own box is not where the previous stop was.
+    if (n !== el && /^I?FRAME$/.test(n.tagName)) return null;
+    const box = n.getBoundingClientRect();
+    // Moved to where no scrolling can show it (a skip link put away on blur): not where it was seen.
+    const own = n.ownerDocument.defaultView;
+    if (box.bottom + own.scrollY <= 0 || box.right + own.scrollX <= 0) return null;
+    let x = box.left, y = box.top;
+    for (let w = n.ownerDocument.defaultView; w && w !== window && w.frameElement; w = w.parent) {
+      const f = w.frameElement.getBoundingClientRect();
+      x += f.left; y += f.top;
+    }
+    return { x: Math.round(x), y: Math.round(y) };
+  };
   const r = el.getBoundingClientRect();
   return {
     id: idAttr !== null && idAttr !== undefined ? Number(idAttr) : null,
+    prevNow: before ? place(before) : null,
+    stayed: before === el,
+    scrollY: Math.round(window.scrollY),
     x: Math.round(r.left + hit.ox),
     y: Math.round(r.top + hit.oy),
     key: idAttr !== null && idAttr !== undefined ? 'id:' + idAttr : 'f' + hit.depth + ':' + path.join('<'),
@@ -170,7 +195,7 @@ const READ_ACTIVE_SCRIPT = `(() => {
     crossOriginFrame: hit.crossOriginFrame,
     layer,
   };
-})()`;
+})`;
 /** The deep-focused element itself, as a handle (for entering a cross-origin frame). */
 const DEEP_ACTIVE_ELEMENT_SCRIPT = `(() => {
   ${DEEP_ACTIVE_FN}
@@ -239,8 +264,8 @@ function emptyResult(url, error) {
     };
 }
 /** Read the focused element; when it is a cross-origin frame, read inside it too. */
-async function readActive(page) {
-    const top = (await withTimeout(page.evaluate(READ_ACTIVE_SCRIPT), OP_TIMEOUT_MS, "read active element"));
+async function readActive(page, step) {
+    const top = (await withTimeout(page.evaluate(`${READ_ACTIVE_SCRIPT}(${step})`), OP_TIMEOUT_MS, "read active element"));
     if (!top || !top.crossOriginFrame)
         return top;
     let read = top;
@@ -251,13 +276,18 @@ async function readActive(page) {
             const frame = await handle.asElement()?.contentFrame();
             if (!frame)
                 break;
-            const inner = (await withTimeout(frame.evaluate(READ_ACTIVE_SCRIPT), OP_TIMEOUT_MS, "read active element in frame"));
+            const inner = (await withTimeout(frame.evaluate(`${READ_ACTIVE_SCRIPT}(${step})`), OP_TIMEOUT_MS, "read active element in frame"));
             if (!inner)
                 break; // the frame itself has focus, nothing inside it
             read = {
                 id: null,
                 x: read.x + inner.x,
                 y: read.y + inner.y,
+                // Still inside this frame: the frame knows the previous stop. Just arrived: the page does.
+                prevNow: !read.stayed ? read.prevNow : inner.prevNow ? { x: read.x + inner.prevNow.x, y: read.y + inner.prevNow.y } : null,
+                scrollY: read.scrollY,
+                frame: { key: read.key, scrollY: inner.scrollY },
+                stayed: inner.stayed,
                 key: `${read.key} >> ${inner.key}`,
                 label: `${read.label} >> ${inner.label}`,
                 crossOriginFrame: inner.crossOriginFrame,
@@ -268,6 +298,36 @@ async function readActive(page) {
         finally {
             await handle.dispose?.();
         }
+    }
+    return read;
+}
+/**
+ * Where the previous stop is now. When it can't be measured again (it hid or went away on blur, or it was
+ * inside a frame the page can't read), use where it was, moved by what has scrolled since. A scroll box
+ * around it is not seen then.
+ */
+export function placePrevious(prev, cur) {
+    if (cur.prevNow)
+        return cur.prevNow;
+    const inFrame = prev.frame && cur.frame && prev.frame.key === cur.frame.key ? prev.frame.scrollY - cur.frame.scrollY : 0;
+    return { x: prev.x, y: prev.y + prev.scrollY - cur.scrollY + inFrame };
+}
+/** How long to wait for focus to finish moving into or out of a frame. */
+const FRAME_FOCUS_SETTLE_MS = 500;
+/**
+ * Read focus after a Tab press. A sandboxed or cross-origin frame runs in its own process, so focus arrives
+ * a moment after the key press returns: read at once, it can still be nowhere, on the last stop, or on the
+ * frame with nothing focused inside it. On a page with frames, read again until it is none of these.
+ */
+async function readSettled(page, step, previousKey) {
+    let read = await readActive(page, step);
+    if (page.frames().length < 2)
+        return read;
+    const settled = (r) => !!r && r.key !== previousKey && !r.crossOriginFrame;
+    const deadline = Date.now() + FRAME_FOCUS_SETTLE_MS;
+    while (!settled(read) && Date.now() < deadline) {
+        await page.waitForTimeout(25);
+        read = await readActive(page, step);
     }
     return read;
 }
@@ -327,7 +387,7 @@ async function walk(page, candidateCount, maxSteps) {
     while (out.steps < maxSteps) {
         await page.keyboard.press("Tab");
         out.steps++;
-        const cur = await readActive(page);
+        const cur = await readSettled(page, out.steps, segment().at(-1)?.key);
         if (!cur) {
             // Two Tabs in a row that leave the document is the natural end of
             // the page (focus wrapped past the last control) -- not a trap.
@@ -346,6 +406,9 @@ async function walk(page, candidateCount, maxSteps) {
         }
         consecutiveNull = 0;
         const seg = segment();
+        const prev = seg[seg.length - 1];
+        if (prev)
+            cur.prevNow = placePrevious(prev, cur);
         seg.push(cur);
         unmarkedRun = cur.id === null ? unmarkedRun + 1 : 0;
         if (unmarkedRun >= UNMARKED_RUN_LIMIT) {

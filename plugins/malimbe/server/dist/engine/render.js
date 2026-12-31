@@ -10,6 +10,13 @@ import { finishTaggedPdf } from "./pdfUa.js";
 import { writeFileSync } from "node:fs";
 const OP_TIMEOUT_MS = 15_000;
 const LOAD_GRACE_MS = 15_000;
+/** A browser error as one plain sentence: no terminal colour codes, no call log. */
+export function plainMessage(e) {
+    const message = e?.message;
+    if (!message)
+        return "navigation failed";
+    return message.replace(/\u001b\[[0-9;]*m/g, "").split(/\n?Call log:/)[0].trim();
+}
 const IDLE_CAP_MS = 10_000;
 /**
  * Open an audit page. bypassCSP: axe-core is injected as an inline script, and
@@ -433,6 +440,6 @@ export async function renderPageRaw(url, timeoutMs = 25000, opts = {}) {
             }
         }
         const left = leftSiteMessage(page, url);
-        return { ok: false, page: null, error: left ?? `Could not load ${url}: ${e?.message ?? "navigation failed"}`, close: async () => { } };
+        return { ok: false, page: null, error: left ?? `Could not load ${url}: ${plainMessage(e)}`, close: async () => { } };
     }
 }

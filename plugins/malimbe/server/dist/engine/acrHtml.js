@@ -1,3 +1,4 @@
+import { findRedacted } from "./redact.js";
 /** VPAT 2.5 (WCAG edition) HTML for an ACR draft, plus a short markdown summary for tool replies. */
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 /** Escape, then turn `rule-id` spans into <code>. */
@@ -81,11 +82,9 @@ export function acrToHtml(draft, decision) {
         + tableHtml("table-aa", "Table 2: Success Criteria, Level AA", rows.filter((r) => r.wcagLevel === "AA"))
         + `<h2 id="limits">Limits</h2><p>This report covers only the pages listed, as they were on the test dates. VPAT® is a registered service mark of the Information Technology Industry Council (ITI).</p></main></div>`;
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(draft.title)} (VPAT 2.5 WCAG)</title>${STYLE}</head><body>${body}</body></html>`;
-    for (const term of draft.redact ?? []) {
-        if (term.trim() && html.toLowerCase().includes(term.trim().toLowerCase())) {
-            throw new Error(`The report still contains "${term}", which this ACR redacts. Rename the pages or edit the details first.`);
-        }
-    }
+    const hit = findRedacted(draft.redact, [["report", html]]);
+    if (hit)
+        throw new Error(`The report still contains "${hit.term}", which this ACR redacts. Rename the pages or edit the details first.`);
     return html;
 }
 export function acrToMarkdown(draft, decision, files = {}) {

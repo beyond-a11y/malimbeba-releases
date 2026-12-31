@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Malimbe by Beyond-A11y — conformance reports</title>
+<link rel="icon" type="image/png" href="assets/malimbe-favicon-32.png">
+<style>
+  :root{color-scheme:light;--bg:#f8f9fa;--surface:#ffffff;--ink:#111318;--muted:#4f5663;--line:#6b7280;--accent:#0c3c60;--accent-strong:#0c3c60;--accent-ink:#ffffff;--accentbg:#e8eef3;--pass:#1e6b3a;--focus:#0c3c60;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;--shadow:0 8px 24px rgba(10,11,13,0.14);--code-color:#111318;--code-bg:#eef1f4}
+  :root[data-theme="dark"]{color-scheme:dark;--bg:#0a0b0d;--surface:#15181e;--ink:#f2f3f5;--muted:#a9b1bd;--line:#7a8494;--accent:#8cbcdb;--accent-strong:#8cbcdb;--accent-ink:#0a0b0d;--accentbg:#16222e;--pass:#7fd6a0;--shadow:0 8px 24px rgba(0,0,0,0.45);--code-color:#f2f3f5;--code-bg:#0a0b0d;--focus:#8cbcdb}
+  :root{--error:#a4161a}:root[data-theme="dark"]{--error:#ff9b94}
+  *{box-sizing:border-box}html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.55}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 64px}
+  .masthead{border-bottom:2px solid var(--ink);padding-bottom:16px;margin-bottom:22px}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+  h1{font-size:clamp(24px,4vw,34px);margin:0;letter-spacing:-.02em;font-weight:800}
+  h2{font-size:1.25rem;margin:0 0 .5rem}
+  .masthead p{color:var(--muted);max-width:70ch;margin:10px 0 0}
+  .theme-toggle,button,.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:8px 14px;font:inherit;min-height:44px;cursor:pointer;text-decoration:none}
+  .theme-toggle{margin-top:14px;border-radius:999px}
+  button.primary{background:var(--accent-strong);color:var(--accent-ink);border-color:var(--accent-strong)}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .sr-only:focus{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;white-space:normal;display:inline-block;padding:8px 14px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px}
+  .muted{color:var(--muted)}
+  .drafts{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+  .drafts a{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink)}
+  .drafts a[aria-current="page"]{border-width:3px}
+  .counts{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:.5rem 0}
+  .counts li{border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin:.75rem 0}
+  fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:0 0 12px}
+  legend{font-weight:600;padding:0 4px}
+  .choices{display:flex;flex-wrap:wrap;gap:6px 18px}
+  .choices label,.levels label{display:flex;align-items:center;gap:8px;min-height:44px}
+  input[type=radio]{width:20px;height:20px;accent-color:var(--accent-strong)}
+  .table-wrap{overflow-x:auto;position:relative}
+  table{border-collapse:collapse;width:100%;min-width:760px}
+  th,td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+  thead th{background:var(--accentbg)}
+  tbody th{width:22%}
+  td.level{width:16%;font-weight:600}
+  .basis{display:block;font-weight:400;font-size:.85rem;color:var(--muted)}
+  code{font-family:var(--mono);font-size:.9em}
+  label.field{display:block;font-weight:600;margin:12px 0 4px}
+  .hint{font-size:.9rem;color:var(--muted);margin:0 0 6px}
+  textarea,input[type=text]{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
+  textarea{min-height:110px;resize:vertical}
+  dialog{max-width:44rem;width:calc(100% - 32px);border:2px solid var(--ink);border-radius:12px;background:var(--surface);color:var(--ink);padding:20px}
+  dialog::backdrop{background:rgba(0,0,0,.55)}
+  .error{color:var(--error);font-weight:600}
+  .error:empty{display:none}
+  @media (forced-colors:active){button.primary{border:2px solid ButtonText}.drafts a[aria-current="page"]{outline:2px solid Highlight}}
+  @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="assets/malimbe-diorama.css">
+</head>
+<body>
+<a href="#main-content" class="sr-only">Skip to main content</a>
+<div class="wrap">
+  <header class="masthead">
+    <p class="eyebrow"><img class="mark-light" src="assets/malimbe-mark-ink.png" alt="" width="16" height="16" style="vertical-align:-2px;margin-right:6px"><img class="mark-dark" src="assets/malimbe-mark-paper.png" alt="" width="16" height="16" style="vertical-align:-2px;margin-right:6px">Malimbe · Conformance reports</p>
+    <h1>Review an Accessibility Conformance Report</h1>
+    <p>Malimbe decides each criterion's level from the evidence in its remarks. Review each one: keep Malimbe's level or set your own, and say why. Your reason goes into the report beside Malimbe's level.</p>
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false"><span aria-hidden="true">🌙</span> Dark mode</button>
+  </header>
+
+  <main id="main-content">
+    <p id="status" role="status" class="muted"></p>
+
+    <section class="panel" aria-labelledby="drafts-h">
+      <h2 id="drafts-h">Drafts</h2>
+      <p id="drafts-empty" class="muted" hidden>No ACR drafts in <code id="root"></code> yet. Ask your coding agent to run <code>a11y_build_acr</code> on the pages to report on, from this project's folder.</p>
+      <ul id="drafts" class="drafts"></ul>
+    </section>
+
+    <section id="report" class="panel" aria-labelledby="report-h" hidden>
+      <h2 id="report-h"></h2>
+      <ul id="counts" class="counts" aria-label="Levels"></ul>
+      <p id="basis-note"></p>
+      <div class="actions">
+        <a class="btn" id="open-html" href="#" target="_blank" rel="noopener">Open the report<span class="sr-only"> (opens in a new tab)</span></a>
+        <a class="btn" id="download-pdf" href="#">Download the PDF</a>
+      </div>
+
+      <details>
+        <summary>Report details</summary>
+        <form id="details-form" novalidate>
+          <label class="field" for="d-title">Report title</label><input type="text" id="d-title" name="title" required>
+          <label class="field" for="d-productName">Name of product or version</label><input type="text" id="d-productName" name="productName" required>
+          <label class="field" for="d-productDescription">Product description</label><textarea id="d-productDescription" name="productDescription"></textarea>
+          <label class="field" for="d-contact">Contact information</label><input type="text" id="d-contact" name="contact">
+          <label class="field" for="d-reportDate">Report date</label><p class="hint" id="d-reportDate-hint">Leave empty while the report is a draft.</p><input type="text" id="d-reportDate" name="reportDate" aria-describedby="d-reportDate-hint">
+          <label class="field" for="d-manualScreenReader">Screen reader testing</label><textarea id="d-manualScreenReader" name="manualScreenReader"></textarea>
+          <label class="field" for="d-manualOther">Other manual testing</label><textarea id="d-manualOther" name="manualOther"></textarea>
+          <p id="details-error" class="error" role="alert"></p>
+          <div class="actions"><button type="submit" class="primary">Save details</button></div>
+        </form>
+      </details>
+
+      <fieldset>
+        <legend>Show</legend>
+        <div class="choices" id="filter">
+          <label><input type="radio" name="show" value="all" checked> All criteria</label>
+          <label><input type="radio" name="show" value="todo"> Not reviewed yet</label>
+          <label><input type="radio" name="show" value="failures"> Failures</label>
+          <label><input type="radio" name="show" value="reviewed"> Reviewed</label>
+        </div>
+      </fieldset>
+
+      <div class="table-wrap" role="region" tabindex="0" aria-labelledby="rows-caption">
+        <table>
+          <caption id="rows-caption" class="sr-only">Criteria, their conformance levels and remarks</caption>
+          <thead><tr><th scope="col">Criterion</th><th scope="col">Conformance level</th><th scope="col">Remarks and explanations</th><th scope="col">Review</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="review" aria-labelledby="review-h">
+  <form id="review-form" novalidate>
+    <h2 id="review-h"></h2>
+    <p id="review-auto"></p>
+    <p class="hint" id="review-remarks"></p>
+    <fieldset class="levels">
+      <legend>Conformance level</legend>
+      <div id="review-levels"></div>
+    </fieldset>
+    <label class="field" for="review-reason">Reason</label>
+    <p class="hint" id="review-reason-hint">What you checked, or why you decided differently. Required unless you keep Malimbe's level. It is printed in the report.</p>
+    <textarea id="review-reason" aria-describedby="review-reason-hint review-error"></textarea>
+    <label class="field" for="review-reviewer">Your name or initials</label>
+    <input type="text" id="review-reviewer" autocomplete="name">
+    <p id="review-error" class="error" role="alert"></p>
+    <div class="actions">
+      <button type="submit" class="primary">Save</button>
+      <button type="button" id="review-cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module">
+const root = document.documentElement;
+const toggle = document.getElementById('theme-toggle');
+const applyTheme = (theme) => {
+  root.setAttribute('data-theme', theme);
+  toggle.innerHTML = theme === 'dark' ? '<span aria-hidden="true">☀</span> Light mode' : '<span aria-hidden="true">🌙</span> Dark mode';
+  toggle.setAttribute('aria-pressed', String(theme === 'dark'));
+  localStorage.setItem('malimbeba-ui-theme', theme);
+};
+applyTheme(localStorage.getItem('malimbeba-ui-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+toggle.addEventListener('click', () => applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const remark = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+const say = (msg) => { $('status').textContent = msg; };
+const id = new URLSearchParams(location.search).get('id');
+let view = null;
+let trigger = null;
+
+async function api(path, body) {
+  const res = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const data = await res.json().catch(() => ({ error: `The server answered ${res.status}.` }));
+  if (!res.ok) throw new Error(data.error || `The server answered ${res.status}.`);
+  return data;
+}
+
+function basisText(r) {
+  if (r.basis === 'reviewer') return `Decided by reviewer${r.override?.reviewer ? `: ${r.override.reviewer}` : ''}`;
+  return r.basis === 'standard' ? 'W3C errata' : "Malimbe's automated checks";
+}
+
+function shown(r) {
+  const f = document.querySelector('input[name="show"]:checked').value;
+  if (f === 'todo') return r.basis === 'automated';
+  if (f === 'failures') return r.conformance === 'Does Not Support' || r.conformance === 'Partially Supports';
+  if (f === 'reviewed') return r.basis === 'reviewer';
+  return true;
+}
+
+function renderRows() {
+  const rows = view.rows.filter(shown);
+  $('rows').innerHTML = rows.length ? rows.map((r) => `<tr>
+    <th scope="row">${esc(r.criterion)} ${esc(r.name)} <span class="basis">Level ${esc(r.wcagLevel)}</span></th>
+    <td class="level">${esc(r.conformance)}<span class="basis">${esc(basisText(r))}</span></td>
+    <td>${remark(r.remarks)}</td>
+    <td><button type="button" data-criterion="${esc(r.criterion)}">Review<span class="sr-only"> ${esc(r.criterion)} ${esc(r.name)}</span></button></td>
+  </tr>`).join('') : '<tr><td colspan="4">No criteria match this filter.</td></tr>';
+}
+
+function renderReport() {
+  const d = view.details;
+  $('report').hidden = false;
+  $('report-h').textContent = d.title;
+  $('counts').innerHTML = Object.entries(view.summary.byLevel).filter(([, n]) => n).map(([l, n]) => `<li><strong>${n}</strong> ${esc(l)}</li>`).join('');
+  const total = view.rows.length;
+  $('basis-note').textContent = view.summary.automatedOnly
+    ? `${view.summary.automatedOnly} of ${total} levels rest on Malimbe's automated checks alone; ${view.summary.reviewed} decided by a reviewer.`
+    : `Every level has been decided by a reviewer.`;
+  $('open-html').href = `/api/acr/${encodeURIComponent(d.id)}/report.html`;
+  $('download-pdf').href = `/api/acr/${encodeURIComponent(d.id)}/report.pdf`;
+  for (const k of ['title', 'productName', 'productDescription', 'contact', 'reportDate', 'manualScreenReader', 'manualOther']) $(`d-${k}`).value = d[k] || '';
+  renderRows();
+}
+
+async function loadDrafts() {
+  const { root: folder, drafts } = await api('/api/acr');
+  $('root').textContent = folder;
+  $('drafts-empty').hidden = drafts.length > 0;
+  $('drafts').innerHTML = drafts.map((d) => `<li><a href="?id=${encodeURIComponent(d.id)}"${d.id === id ? ' aria-current="page"' : ''}>${esc(d.title)} <span class="basis">${d.pages} pages · updated ${esc(d.updatedAt.slice(0, 10))}</span></a></li>`).join('');
+}
+
+function openReview(criterion, button) {
+  const r = view.rows.find((x) => x.criterion === criterion);
+  trigger = button;
+  $('review-h').textContent = `Review ${r.criterion} ${r.name}`;
+  $('review-auto').textContent = `Malimbe's level: ${r.automaticLevel}.` + (r.basis === 'reviewer' ? ` Current level: ${r.conformance}, set by a reviewer.` : '');
+  $('review-remarks').innerHTML = remark(r.remarks);
+  const current = r.basis === 'reviewer' ? r.conformance : 'automatic';
+  const options = [['automatic', `Keep Malimbe's level (${r.automaticLevel})`], ...view.levels.map((l) => [l, l])];
+  $('review-levels').innerHTML = options.map(([v, label], i) => `<label><input type="radio" name="level" value="${esc(v)}"${v === current ? ' checked' : ''}> ${esc(label)}</label>`).join('');
+  $('review-reason').value = r.override?.reason || '';
+  $('review-reviewer').value = r.override?.reviewer || localStorage.getItem('malimbeba-acr-reviewer') || '';
+  $('review-error').textContent = '';
+  $('review').dataset.criterion = criterion;
+  $('review').showModal();
+  document.querySelector('#review-levels input:checked')?.focus();
+}
+
+$('rows').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-criterion]');
+  if (b) openReview(b.dataset.criterion, b);
+});
+$('review-cancel').addEventListener('click', () => $('review').close());
+$('review').addEventListener('close', () => {
+  const c = $('review').dataset.criterion;
+  const again = c && document.querySelector(`button[data-criterion="${CSS.escape(c)}"]`);
+  (again || trigger)?.focus();
+});
+$('review-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const level = document.querySelector('#review-levels input:checked')?.value;
+  const reason = $('review-reason').value.trim();
+  const reviewer = $('review-reviewer').value.trim();
+  if (!level) { $('review-error').textContent = 'Choose a level.'; return; }
+  if (level !== 'automatic' && !reason) { $('review-error').textContent = 'Give a reason for this level.'; $('review-reason').focus(); return; }
+  try {
+    view = await api(`/api/acr/${encodeURIComponent(id)}/level`, { criterion: $('review').dataset.criterion, level, reason, reviewer });
+    if (reviewer) localStorage.setItem('malimbeba-acr-reviewer', reviewer);
+    const r = view.rows.find((x) => x.criterion === $('review').dataset.criterion);
+    renderReport();
+    $('review').close();
+    say(`Saved ${r.criterion} ${r.name}: ${r.conformance}, ${basisText(r).toLowerCase()}.`);
+  } catch (err) {
+    $('review-error').textContent = err.message;
+  }
+});
+$('filter').addEventListener('change', () => { renderRows(); say(`Showing ${$('rows').querySelectorAll('tr button').length} criteria.`); });
+$('details-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(e.target).entries());
+  try {
+    view = await api(`/api/acr/${encodeURIComponent(id)}/details`, body);
+    $('details-error').textContent = '';
+    renderReport();
+    loadDrafts();
+    say('Report details saved.');
+  } catch (err) {
+    $('details-error').textContent = err.message;
+  }
+});
+
+try {
+  await loadDrafts();
+  if (id) { view = await api(`/api/acr/${encodeURIComponent(id)}`); renderReport(); }
+} catch (err) {
+  say(err.message);
+}
+</script>
+</body>
+</html>

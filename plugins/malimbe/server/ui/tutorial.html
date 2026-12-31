@@ -113,6 +113,7 @@
       <a href="#build-and-inspect-a-component">Build a component</a>
       <a href="#request-and-understand-an-accessibility-report">Read an audit</a>
       <a href="#next-steps">Next steps</a>
+      <a href="./guided.html">Open the guided prompt builder</a>
     </nav>
     <main>
       <p class="eyebrow">Getting started</p>
@@ -163,6 +164,7 @@
       const lines = markdown.replace(/\r\n/g, "\n").split("\n");
       const fragment = document.createDocumentFragment();
       let index = 0;
+      let samples = 0;
 
       while (index < lines.length) {
         const line = lines[index];
@@ -174,6 +176,10 @@
           while (index < lines.length && !/^\s*```/.test(lines[index])) codeLines.push(lines[index++]);
           index++;
           const pre = document.createElement("pre");
+          // A long line scrolls sideways, so the box takes keyboard focus and says what it is.
+          pre.tabIndex = 0;
+          pre.setAttribute("role", "region");
+          pre.setAttribute("aria-label", `Code sample ${++samples}`);
           const code = document.createElement("code");
           code.textContent = codeLines.map((part) => part.replace(/^ {2,}/, "")).join("\n");
           pre.append(code);

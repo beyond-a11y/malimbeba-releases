@@ -3,6 +3,26 @@
 Highlights of each release of Malimbe by Beyond-A11y, and anything you need to do
 when you upgrade. Questions about a change: info@beyond-a11y.com.
 
+## 0.11.5 (2026-12-31)
+
+**If you built a conformance report with an earlier version, build it again before you rely on
+it or share it.** Earlier versions could:
+
+- say "Supports" for something that had not been fully checked, or leave out that some pages
+  were not checked;
+- leave a name in a redacted report when the page wrote that name in a different way.
+
+Also in this release:
+
+- Keyboard review no longer reports a focus-order problem when the page only scrolled.
+- Reviewing a demo no longer gives access to a neighbouring folder with a similar name.
+- Malimbe's own pages are easier to use: clearer text in the dark theme, a better fit on narrow
+  screens, and keyboard focus that stays where you left it.
+- When you review pages behind a sign-in, Malimbe now warns you before the sign-in ends and lets
+  you stay signed in.
+- The page for reviewing a conformance report is included again.
+- Enterprise plans: support replies within 3 business days.
+
 ## 0.11.3 (2026-12-25)
 
 - Clearer messages when a site's bot protection stops a review. Malimbe now says whether the site

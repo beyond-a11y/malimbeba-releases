@@ -12,7 +12,8 @@ Email **info@beyond-a11y.com** with "Security" in the subject, the version
 (`malimbeba-license status` or `npm ls -g malimbeba`), what you found and how to reproduce it.
 Security reports go to the founder and are answered as soon as possible. Please do not report a
 vulnerability in public first. Other support: the same address, Monday to Friday, 9 to 5 Eastern;
-fixes aim to ship within the same week, in the newest version.
+fixes aim to ship within the same week, in the newest version. Enterprise plans get a reply within
+3 business days (Monday to Friday); a time for a fix is not guaranteed.
 
 ## Outbound connections
 
