@@ -26,6 +26,7 @@ Plans: https://www.beyond-a11y.com/product-page/malimbe-by-beyond-a11y
 ## Documents
 
 - [Accessibility Conformance Report (VPAT 2.5)](https://beyond-a11y.github.io/malimbeba-releases/acr/)
+- [Guide for IT administrators](ADMIN-GUIDE.md): requirements, network use, what Malimbe writes, licences and support
 - [Privacy policy](https://beyond-a11y.github.io/malimbeba-releases/privacy/)
 - [License](LICENSE). Source is private. Licensed by Beyond-A11y, LLC.
 
