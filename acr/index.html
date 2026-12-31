@@ -62,14 +62,14 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 <header class="top">
 <p class="eyebrow">Accessibility Conformance Report · WCAG Edition · VPAT® 2.5Rev</p>
 <h1>Malimbe by Beyond A11y Accessibility Conformance Report</h1>
-<p class="sub">WCAG 2.0, 2.1 and 2.2, Levels A and AA. Tested version: Malimbe 0.11.3, the current release, on December 30, 2026. Report date December 30, 2026.</p>
+<p class="sub">WCAG 2.0, 2.1 and 2.2, Levels A and AA. Tested version: Malimbe 0.11.5, the current release, on December 31, 2026. Report date December 31, 2026.</p>
 </header>
 <main id="content" tabindex="-1">
 <ul class="summary" aria-label="Results at a glance">
 <li><b>56</b><span>A and AA criteria evaluated</span></li>
-<li><b>31</b><span>Supports</span></li>
-<li><b>19</b><span>Not Applicable</span></li>
-<li><b>6</b><span>Partially Supports</span></li>
+<li><b>38</b><span>Supports</span></li>
+<li><b>16</b><span>Not Applicable</span></li>
+<li><b>2</b><span>Partially Supports</span></li>
 <li><b>0</b><span>Does Not Support</span></li>
 </ul>
 <nav class="toc" aria-labelledby="toc-h"><h2 id="toc-h">Contents</h2><ol><li><a href="#scope-and-evaluation-methods">Scope and evaluation methods</a></li>
@@ -88,11 +88,11 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 <tbody>
 <tr>
 <th scope="row">Name of Product/Version</th>
-<td>Malimbe by Beyond A11y, version 0.11.3 (npm package <code>malimbeba@0.11.3</code>, released December 26, 2026)</td>
+<td>Malimbe by Beyond A11y, version 0.11.5 (npm package <code>malimbeba@0.11.5</code>, released December 31, 2026)</td>
 </tr>
 <tr>
 <th scope="row">Report Date</th>
-<td>December 30, 2026 (replaces the report of December 8, 2026)</td>
+<td>December 31, 2026 (replaces the report of December 30, 2026, on version 0.11.3)</td>
 </tr>
 <tr>
 <th scope="row">Product Description</th>
@@ -193,10 +193,22 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 <td>Sample output, not Malimbe's interface. Scanned automatically at two widths in both themes: no violations. The sample shop's photos come from the internet and were not loaded.</td>
 </tr>
 <tr>
-<th scope="row">Page for reviewing a conformance report (acr.html)</th>
+<th scope="row">Page for reviewing a conformance report (<code>acr.html</code>)</th>
 <td>Web interface</td>
-<td>No</td>
-<td>Missing from the 0.11.3 package, so no 0.11.3 user can open it. Fixed for the next release.</td>
+<td>Yes</td>
+<td>New in this report. With and without a saved report, the details form, the review window and its error</td>
+</tr>
+<tr>
+<th scope="row">Conformance report made with Malimbe (web page)</th>
+<td>Generated document</td>
+<td>Yes</td>
+<td>New in this report. One sample report. The PDF copy was not tested for this report.</td>
+</tr>
+<tr>
+<th scope="row">Notice before a sign-in ends</th>
+<td>Web page in the sign-in window, and a message in the expert prompt builder</td>
+<td>Yes</td>
+<td>New in 0.11.5</td>
 </tr>
 <tr>
 <th scope="row">Command-line tools</th>
@@ -219,10 +231,10 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 </tbody>
 </table></div>
 <h3 id="evaluation-methods">Evaluation methods</h3>
-<p>All testing was done on December 30, 2026 on the released package, installed from npm and served by its own local server, in Chromium 159.0.8154.112 on Linux.</p>
+<p>All testing was done on December 31, 2026 on the released package, installed from npm and served by its own local server, in Chromium 159.0.8154.112 on Linux.</p>
 <ul>
-<li><strong>States covered:</strong> 11 states of the four pages, each in light and dark theme, at 1280 and 320 CSS px wide (44 runs), plus a finished audit report in both themes.</li>
-<li><strong>Automated testing:</strong> axe-core 4.14.1, WCAG 2.0, 2.1 and 2.2 A and AA rules, in every run. One rule failed, on the tutorial at 320 px (see 2.1.1).</li>
+<li><strong>States covered:</strong> 16 states of the five pages, each in light and dark theme, at 1280 and 320 CSS px wide (64 runs), plus a finished audit in both themes, a sample conformance report in both themes at both widths, and the notice before a sign-in ends.</li>
+<li><strong>Automated testing:</strong> axe-core 4.14.1, WCAG 2.0, 2.1 and 2.2 A and AA rules, in every run. No violations.</li>
 <li><strong>Keyboard:</strong> every control in every run was reached with Tab, in page order, with a focus outline that nothing covered.</li>
 <li><strong>Text contrast:</strong> measured from rendered pixels, at the edges of the letters, for every visible piece of text, including the example text in empty fields. axe-core can't judge text over the patterned page background.</li>
 <li><strong>Reflow and text spacing:</strong> measured at 320 CSS px, and with the WCAG 1.4.12 spacing values applied at both widths.</li>
@@ -230,17 +242,14 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 <li><strong>Announcements:</strong> every live-region message was recorded while running audits, triggering errors, copying, and switching modes.</li>
 <li><strong>Source review:</strong> markup, link text, headings, titles, event handlers and time limits.</li>
 </ul>
-<p><strong>Screen readers were not run on 0.11.3.</strong> The last screen reader pass was by the owner, an accessibility specialist, with NVDA and JAWS on December 8, 2026, on a build from before 0.7.0: no issues found on the three pages that existed then. The standards and signed-in sections and the tutorial have not been heard with a screen reader. In this report, results for names, roles, structure and announcements rest on the methods above. VoiceOver has not been tested. Mobile screen readers are out of scope.</p>
-<p><strong>Correction to the December 8 report.</strong> Two of the faults below were already there and that report did not list them: the example text in dark theme (1.4.3) and the focus in the component tester (2.4.3).</p>
-<h3 id="known-faults">Known faults in 0.11.3</h3>
-<p>Five of the six are fixed in Malimbe's code and tested, and will ship in the next release. The time limit (2.2.1) is not fixed.</p>
+<p><strong>Screen readers were not run on 0.11.5.</strong> The last screen reader pass was by the owner, an accessibility specialist, with NVDA and JAWS on December 8, 2026, on a build from before 0.7.0: no issues found on the three pages that existed then. The standards and signed-in sections, the tutorial, the conformance review page and the sign-in notice have not been heard with a screen reader. In this report, results for names, roles, structure and announcements rest on the methods above. VoiceOver has not been tested. Mobile screen readers are out of scope.</p>
+<h3 id="known-faults">Known faults in 0.11.5</h3>
+<p>Both are in the conformance report feature. Both are small and are being fixed for the next release.</p>
 <ul>
-<li><strong>1.4.3 and 1.4.10:</strong> contrast in dark theme, and fields that run past their panel at 320 px in one state.</li>
-<li><strong>2.1.1:</strong> the tutorial's scrolling code samples.</li>
-<li><strong>2.2.1:</strong> the signed-in window's 15-minute limit.</li>
-<li><strong>2.4.3:</strong> focus in the component tester.</li>
-<li><strong>2.4.5:</strong> the tutorial isn't linked from the other pages.</li>
+<li>1.4.10: in a finished conformance report, long page addresses don't wrap on narrow screens.</li>
+<li>2.4.5: no other page links to the conformance review page.</li>
 </ul>
+<p>The six faults listed for 0.11.3 were tested again on 0.11.5 and are fixed: 1.4.3, 1.4.10 in the expert prompt builder, 2.1.1, 2.2.1, 2.4.3, and 2.4.5 for the tutorial.</p>
 <h2 id="table-1-success-criteria-level-a">Table 1: Success Criteria, Level A</h2>
 <div class="table-wrap" role="region" tabindex="0" aria-labelledby="table-1-success-criteria-level-a"><table class="crit" aria-labelledby="table-1-success-criteria-level-a">
 <thead>
@@ -274,7 +283,7 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 <tr>
 <th scope="row">1.3.1 Info and Relationships (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Headings, landmarks, labelled fields, field groups with legends, and lists are in the markup. No axe-core violations in any state. Not heard with a screen reader on 0.11.3.</td>
+<td>Headings, landmarks, labelled fields, field groups with legends, and lists are in the markup. No axe-core violations in any state. Not heard with a screen reader on 0.11.5.</td>
 </tr>
 <tr>
 <th scope="row">1.3.2 Meaningful Sequence (2.0, 2.1, 2.2)</th>
@@ -298,13 +307,13 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 </tr>
 <tr>
 <th scope="row">2.1.1 Keyboard (2.0, 2.1, 2.2)</th>
-<td><span class="lvl part">Partially Supports</span></td>
-<td>Every control works from the keyboard in every state tested. The exception is the tutorial: at narrow widths its long code samples scroll sideways and the page doesn't make them focusable. Chromium lets the keyboard scroll them anyway (tested); a browser that doesn't would leave the end of those lines out of reach. Fixed for the next release.</td>
+<td><span class="lvl ok">Supports</span></td>
+<td>Every control works from the keyboard in every state tested. Code samples that scroll sideways take focus, so their ends can be reached.</td>
 </tr>
 <tr>
 <th scope="row">2.1.2 No Keyboard Trap (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Tab entered and left every control and the preview frame in every state.</td>
+<td>Tab entered and left every control and the preview frame in every state. The review window closes with Escape or Cancel, and focus returns to the button that opened it.</td>
 </tr>
 <tr>
 <th scope="row">2.1.4 Character Key Shortcuts (2.1, 2.2)</th>
@@ -313,8 +322,8 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 </tr>
 <tr>
 <th scope="row">2.2.1 Timing Adjustable (2.0, 2.1, 2.2)</th>
-<td><span class="lvl part">Partially Supports</span></td>
-<td>The optional window for auditing a page you have signed in to closes after 15 minutes without use. The page says so beforehand, and any use starts the time again, but there is no warning when it is about to close and no way to extend, change or turn off the limit. Nothing entered on Malimbe's own page is lost. Everything else in Malimbe has no time limit.</td>
+<td><span class="lvl ok">Supports</span></td>
+<td>The optional window for auditing a page you have signed in to closes after 15 minutes without use. Two minutes before that, a notice opens in that window and a message appears on Malimbe's page. One press of "Stay signed in" starts the time again, as often as wanted. Nothing else in Malimbe has a time limit.</td>
 </tr>
 <tr>
 <th scope="row">2.2.2 Pause, Stop, Hide (2.0, 2.1, 2.2)</th>
@@ -329,7 +338,7 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 <tr>
 <th scope="row">2.4.1 Bypass Blocks (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>The three tool pages start with a "Skip to main content" link. The tutorial has a named navigation landmark, a main landmark and headings.</td>
+<td>The three tool pages and the conformance review page start with a "Skip to main content" link. The tutorial has a named navigation landmark, a main landmark and headings.</td>
 </tr>
 <tr>
 <th scope="row">2.4.2 Page Titled (2.0, 2.1, 2.2)</th>
@@ -338,8 +347,8 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 </tr>
 <tr>
 <th scope="row">2.4.3 Focus Order (2.0, 2.1, 2.2)</th>
-<td><span class="lvl part">Partially Supports</span></td>
-<td>Focus follows a logical order, except in the component tester: opening the page, or running its check, leaves focus inside the preview frame near the bottom instead of where the person was. In the expert prompt builder, the Run button also loses focus while an audit runs, though Tab carries on from the same place. Both are fixed for the next release.</td>
+<td><span class="lvl ok">Supports</span></td>
+<td>Focus follows a logical order in every state. Running an audit or a check keeps focus on the button. The review window takes focus when it opens and gives it back when it closes.</td>
 </tr>
 <tr>
 <th scope="row">2.4.4 Link Purpose (In Context) (2.0, 2.1, 2.2)</th>
@@ -389,7 +398,7 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 <tr>
 <th scope="row">3.3.1 Error Identification (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>A missing address, an address that can't be opened, and no standard chosen are each explained in text and announced. For a missing address or standard, focus moves to the field. The text for an address that can't be opened also includes technical details.</td>
+<td>A missing address, an address that can't be opened, no standard chosen, and a changed level without a reason are each explained in text and announced. For a missing address, standard or reason, focus moves to the field. The text for an address that can't be opened also includes technical details.</td>
 </tr>
 <tr>
 <th scope="row">3.3.2 Labels or Instructions (2.0, 2.1, 2.2)</th>
@@ -398,8 +407,8 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 </tr>
 <tr>
 <th scope="row">3.3.7 Redundant Entry (2.2)</th>
-<td><span class="lvl na">Not Applicable</span></td>
-<td>No process asks for the same information twice.</td>
+<td><span class="lvl ok">Supports</span></td>
+<td>The conformance review page asks who is reviewing each criterion. After the first time, the name is filled in.</td>
 </tr>
 <tr>
 <th scope="row">4.1.1 Parsing (2.0, 2.1)</th>
@@ -409,7 +418,7 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 <tr>
 <th scope="row">4.1.2 Name, Role, Value (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Native controls throughout, each with a name. Selected and pressed states are exposed. No axe-core violations. Not heard with a screen reader on 0.11.3.</td>
+<td>Native controls throughout, each with a name. Selected and pressed states are exposed. No axe-core violations. Not heard with a screen reader on 0.11.5.</td>
 </tr>
 </tbody>
 </table></div>
@@ -440,13 +449,13 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 </tr>
 <tr>
 <th scope="row">1.3.5 Identify Input Purpose (2.1, 2.2)</th>
-<td><span class="lvl na">Not Applicable</span></td>
-<td>No field asks for information about the user.</td>
+<td><span class="lvl ok">Supports</span></td>
+<td>One field asks about the user: the reviewer's name on the conformance review page. It is marked as a name, so browsers can fill it in.</td>
 </tr>
 <tr>
 <th scope="row">1.4.3 Contrast (Minimum) (2.0, 2.1, 2.2)</th>
-<td><span class="lvl part">Partially Supports</span></td>
-<td>Light theme passes, at 4.6 to 1 or more, except in the 320 px state below. Three faults, all fixed for the next release. In dark theme, example text in empty fields is 3.86 to 1. In dark theme, the small caption under a selected choice is as low as 3.87 to 1 where the choice glows behind it. At 320 px, with "Screenshot / mockup image" chosen in the expert prompt builder, hint text crosses the page frame and drops as low as 1.55 to 1. All other text passes in both themes.</td>
+<td><span class="lvl ok">Supports</span></td>
+<td>All text is 4.5 to 1 or more in both themes, including example text in empty fields and captions under selected choices.</td>
 </tr>
 <tr>
 <th scope="row">1.4.4 Resize Text (2.0, 2.1, 2.2)</th>
@@ -461,17 +470,17 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 <tr>
 <th scope="row">1.4.10 Reflow (2.1, 2.2)</th>
 <td><span class="lvl part">Partially Supports</span></td>
-<td>At 320 CSS px no page scrolls sideways and nothing is cut off. One state has a layout fault: in the expert prompt builder with "Screenshot / mockup image" chosen, fields and hints run up to 20 px past their panel, over the page frame. Fixed for the next release.</td>
+<td>At 320 CSS px no Malimbe page scrolls sideways and nothing is cut off. The exception is a finished conformance report: long page addresses in its list of tested pages don't wrap, so that list has to be scrolled sideways. Its wide tables scroll inside their own area, which WCAG allows.</td>
 </tr>
 <tr>
 <th scope="row">1.4.11 Non-text Contrast (2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Field and checkbox edges are 4.5 to 1 or more in both themes, and focus outlines are clear against every background tested.</td>
+<td>Field, checkbox and radio button edges are 3.8 to 1 or more in both themes, and focus outlines are clear against every background tested.</td>
 </tr>
 <tr>
 <th scope="row">1.4.12 Text Spacing (2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>With the spacing values applied, no text is clipped or lost at 1280 or 320 px. At 320 px, with an upload field showing, the page then scrolls sideways by 47 px.</td>
+<td>With the spacing values applied, no text is clipped or lost at 1280 or 320 px.</td>
 </tr>
 <tr>
 <th scope="row">1.4.13 Content on Hover or Focus (2.1, 2.2)</th>
@@ -481,7 +490,7 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 <tr>
 <th scope="row">2.4.5 Multiple Ways (2.0, 2.1, 2.2)</th>
 <td><span class="lvl part">Partially Supports</span></td>
-<td>The three tool pages link to each other. The tutorial can be opened only from its address, which the product's documentation gives; no page links to it. Fixed for the next release.</td>
+<td>The two prompt builders link to each other, the component tester and the tutorial. The conformance review page can be opened only from its address, which Malimbe gives when it makes a report; no page links to it.</td>
 </tr>
 <tr>
 <th scope="row">2.4.6 Headings and Labels (2.0, 2.1, 2.2)</th>
@@ -506,7 +515,7 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 <tr>
 <th scope="row">2.5.8 Target Size (Minimum) (2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Controls are at least 24 by 24 px, or have enough space around them (native checkboxes, the upload button and one number field), or are links in a sentence.</td>
+<td>Controls are at least 24 by 24 px, or have a label or space around them that makes up the size (native checkboxes, radio buttons, the upload button and one number field), or are links in a sentence.</td>
 </tr>
 <tr>
 <th scope="row">3.1.2 Language of Parts (2.0, 2.1, 2.2)</th>
@@ -526,12 +535,12 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 <tr>
 <th scope="row">3.3.3 Error Suggestion (2.0, 2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Messages say what to do, such as "Enter a URL first" and "Choose at least one standard to audit against".</td>
+<td>Messages say what to do, such as "Enter a URL first" and "Give a reason for this level".</td>
 </tr>
 <tr>
 <th scope="row">3.3.4 Error Prevention (Legal, Financial, Data) (2.0, 2.1, 2.2)</th>
-<td><span class="lvl na">Not Applicable</span></td>
-<td>No legal, financial or data-changing transactions.</td>
+<td><span class="lvl ok">Supports</span></td>
+<td>The conformance review page saves changes to a report on the user's own computer. Every change can be undone: a level can be set back to Malimbe's own, and the details can be edited again. There are no legal or financial transactions.</td>
 </tr>
 <tr>
 <th scope="row">3.3.8 Accessible Authentication (Minimum) (2.2)</th>
@@ -541,7 +550,7 @@ footer{margin-top:3rem;border-top:2px solid var(--fg);padding-top:1rem;color:var
 <tr>
 <th scope="row">4.1.3 Status Messages (2.1, 2.2)</th>
 <td><span class="lvl ok">Supports</span></td>
-<td>Audit progress and completion, errors, mode changes, copying and results were each written to a live region without moving focus. Not heard with a screen reader on 0.11.3.</td>
+<td>Audit progress and completion, errors, mode changes, copying, saved changes and results were each written to a live region without moving focus. Not heard with a screen reader on 0.11.5.</td>
 </tr>
 </tbody>
 </table></div>
