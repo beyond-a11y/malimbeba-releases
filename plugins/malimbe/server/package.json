@@ -1,6 +1,6 @@
 {
   "name": "malimbeba",
-  "version": "0.11.5",
+  "version": "0.11.6",
   "description": "Malimbe by Beyond-A11y — highly rigorous, end-user-focused accessibility for AI coding agents, measured against WCAG 2.2 Level A and AA.",
   "type": "module",
   "bin": {

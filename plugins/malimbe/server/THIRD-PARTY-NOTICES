@@ -1,4 +1,4 @@
-THIRD-PARTY NOTICES for malimbeba 0.11.5 (Malimbe by Beyond-A11y)
+THIRD-PARTY NOTICES for malimbeba 0.11.6 (Malimbe by Beyond-A11y)
 
 Malimbe is proprietary software of Beyond-A11y, LLC (see LICENSE and NOTICE). It includes or installs
 the third-party packages below, each under its own licence. This file lists every production
@@ -9,7 +9,7 @@ notice files each package ships.
 Direct dependencies are marked [direct].
 
   @hono/node-server@2.1.13                         MIT
-  @modelcontextprotocol/sdk@1.32.2                 MIT  [direct]
+  @modelcontextprotocol/sdk@1.32.3                 MIT  [direct]
   @pdf-lib/standard-fonts@1.0.0                    MIT
   @pdf-lib/upng@1.0.1                              MIT
   accepts@2.0.0                                    MIT
@@ -81,7 +81,7 @@ Direct dependencies are marked [direct].
   mime-types@3.0.2                                 MIT
   ms@2.1.3                                         MIT
   negotiator@1.0.0                                 MIT
-  node-html-parser@9.0.22                          MIT  [direct]
+  node-html-parser@9.0.24                          MIT  [direct]
   nth-check@3.0.1                                  BSD-2-Clause
   object-assign@4.1.1                              MIT
   object-inspect@1.13.4                            MIT
@@ -93,7 +93,7 @@ Direct dependencies are marked [direct].
   path-to-regexp@8.4.2                             MIT
   pdf-lib@1.17.1                                   MIT  [direct]
   pkce-challenge@5.0.1                             MIT
-  playwright-core@1.62.1                           Apache-2.0  [direct]
+  playwright-core@1.66.1                           Apache-2.0  [direct]
   proxy-addr@2.0.8                                 MIT
   qs@6.17.2                                        BSD-3-Clause
   range-parser@1.3.0                               MIT
@@ -151,7 +151,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-@modelcontextprotocol/sdk@1.32.2
+@modelcontextprotocol/sdk@1.32.3
 Licence: MIT
 
 --- LICENSE ---
@@ -2534,7 +2534,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-node-html-parser@9.0.22
+node-html-parser@9.0.24
 Licence: MIT
 
 --- LICENSE ---
@@ -2833,7 +2833,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-playwright-core@1.62.1
+playwright-core@1.66.1
 Licence: Apache-2.0
 
 --- LICENSE ---

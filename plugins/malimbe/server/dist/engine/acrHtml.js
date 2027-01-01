@@ -14,13 +14,13 @@ const BASIS_WORDS = { automated: "Malimbe's automated checks", reviewer: "Review
 const STYLE = `<style>
 :root{color-scheme:light;--ink:#111318;--muted:#4a5060;--line:#c9ced8;--bg:#fff;--focus:#1f4e8c}
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
-.wrap{max-width:72rem;margin:0 auto;padding:1.5rem}
+.wrap{max-width:72rem;margin:0 auto;padding:1.5rem;overflow-wrap:anywhere}
 .skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;background:#fff;padding:.5rem;outline:3px solid var(--focus)}
 a:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 h1{font-size:1.75rem;line-height:1.2;margin:.25rem 0 .5rem}h2{font-size:1.3rem;margin:2rem 0 .5rem}
 .eyebrow{color:var(--muted);margin:0}.draft{border:2px solid #8a5a00;background:#fff7e6;padding:.75rem 1rem;margin:1rem 0}
 .summary{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none;padding:0}.summary li{border:1px solid var(--line);padding:.4rem .7rem}
-.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);padding:.5rem;text-align:left;vertical-align:top}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;overflow-wrap:break-word}th,td{border:1px solid var(--line);padding:.5rem;text-align:left;vertical-align:top}
 thead th{background:#eef1f6}tbody th{font-weight:600;width:26%}td.level{width:18%}
 .lvl{display:inline-block;padding:.1rem .4rem;font-weight:600}.ok{background:#e3f4e8;color:#14532d}.part{background:#fdf0d5;color:#6b4100}
 .no{background:#fbe3e1;color:#8a1c12}.na{background:#eceef2;color:#2e3440}.ne{background:#e9e6f5;color:#3d2f7a}

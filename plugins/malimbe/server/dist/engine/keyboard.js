@@ -561,6 +561,11 @@ export async function runKeyboardWalkthrough(url, opts = {}) {
         await page.page.evaluate(() => {
             document.activeElement?.blur?.();
         });
+        // Start at the top of the page. A page that moves focus when it loads (a script that focuses the
+        // step heading, a field with autofocus) leaves the Tab sequence starting there, so the walk began
+        // mid-page and the wrap from the last control to the first was reported as a focus-order jump.
+        // If the marker cannot take focus (a modal dialog is open), the walk starts where it did before.
+        await withTimeout(page.page.evaluate(RESET_FOCUS_START_SCRIPT), OP_TIMEOUT_MS, "start at the top");
         const outcome = await walk(page.page, candidates.length, maxSteps);
         const trapAt = outcome.trap ? labelOf(outcome.trap.at) : undefined;
         const incomplete = !outcome.trap && !outcome.endedNaturally;

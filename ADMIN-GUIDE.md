@@ -1,6 +1,6 @@
 # Malimbe: IT administrator and security guide
 
-For Malimbe 0.11.5. Checked against its code on 31 December 2026.
+For Malimbe 0.11.6. Checked against the code of 0.11.5 on 31 December 2026; 0.11.6 changes nothing described here.
 
 Malimbe is a rules-based accessibility testing tool for AI coding agents. It runs on the user's
 computer as a local program that the coding agent starts (an MCP server over standard input and output).
@@ -98,9 +98,9 @@ message that says how to free one.
 ## Components
 
 Each release carries a CycloneDX list of every library it ships (`malimbeba-<version>.cdx.json`, attached to the release with
-`THIRD-PARTY-NOTICES`, which also ships in the package). Licences in use in 0.11.5: MIT, ISC, BSD-2-Clause, BSD-3-Clause,
+`THIRD-PARTY-NOTICES`, which also ships in the package). Licences in use in 0.11.6: MIT, ISC, BSD-2-Clause, BSD-3-Clause,
 0BSD, Zlib (with MIT), Apache-2.0 (playwright-core) and MPL-2.0 (axe-core). No GPL or AGPL. `npm audit` on
-30 December 2026: 0 known vulnerabilities.
+1 January 2027: 0 known vulnerabilities.
 
 ## Support and security reports
 

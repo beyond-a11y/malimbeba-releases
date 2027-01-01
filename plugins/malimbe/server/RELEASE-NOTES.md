@@ -3,6 +3,15 @@
 Highlights of each release of Malimbe by Beyond-A11y, and anything you need to do
 when you upgrade. Questions about a change: info@beyond-a11y.com.
 
+## 0.11.6 (2027-01-01)
+
+- A conformance report now fits a narrow screen when a page address in it is long.
+- The page for reviewing a conformance report can be reached from Malimbe's other pages, and
+  leads back to them.
+- Keyboard review no longer reports a focus-order problem on a page that moves focus when it
+  loads.
+- Updated third-party libraries.
+
 ## 0.11.5 (2026-12-31)
 
 **If you built a conformance report with an earlier version, build it again before you rely on
