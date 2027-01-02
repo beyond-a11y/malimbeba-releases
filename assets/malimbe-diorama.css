@@ -139,6 +139,8 @@ textarea,select,input[type=text],input[type=url]{border-radius:0}
 input[type=file]{max-width:100%;min-width:0;box-sizing:border-box}
 fieldset{min-width:0}
 :root :focus-visible{outline:3px solid var(--dio-focus);outline-offset:3px}
+/* A window that takes focus itself: inside its edge, since outside it the outline lies on the dimmed page (2.4:1 in light). */
+:root dialog:focus-visible{outline-offset:-3px}
 /* The skip link appears on the dark surround in both themes, so its ring uses the pale focus colour (8:1 on navy-900). */
 :root a.sr-only:focus-visible{outline-color:#8cbcdb}
 /* feather knots and the landing feather CTA */
