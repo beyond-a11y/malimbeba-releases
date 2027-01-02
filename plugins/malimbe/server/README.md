@@ -47,18 +47,18 @@ Without registry access, install the offline tarball of the version you want (be
 
 **Offline or no npm registry access?** From the public
 [Malimbe releases](https://github.com/beyond-a11y/malimbeba-releases/releases) page, download
-`malimbeba-0.11.6-offline.tgz`. It carries every dependency, so npm installs it without
+`malimbeba-0.12.0-offline.tgz`. It carries every dependency, so npm installs it without
 contacting the registry:
 ```bash
-npm install -g --offline ./malimbeba-0.11.6-offline.tgz
+npm install -g --offline ./malimbeba-0.12.0-offline.tgz
 ```
-The plain `malimbeba-0.11.6.tgz` on that page is the npm package; installing it downloads its
-dependencies (about 100 packages) from the registry. For Claude Desktop, `malimbeba-0.11.6.mcpb`
+The plain `malimbeba-0.12.0.tgz` on that page is the npm package; installing it downloads its
+dependencies (about 115 packages) from the registry. For Claude Desktop, `malimbeba-0.12.0.mcpb`
 on the same page also carries its dependencies; open it with Claude Desktop. With no internet
 access Malimbe cannot download a browser for its rendered audits, so point it at an installed
 one: `A11Y_BROWSER_CHANNEL=msedge` or `A11Y_BROWSER_PATH` (see CONFIG.md), then run
 `malimbeba-doctor` to check. Each release also carries a CycloneDX SBOM
-(`malimbeba-0.11.6.cdx.json`) and the third-party notices for every dependency. The releases
+(`malimbeba-0.12.0.cdx.json`) and the third-party notices for every dependency. The releases
 repository also holds the Claude Code plugin. The source repository is private.
 
 After purchase, activate the validation code sent to you:
@@ -136,6 +136,9 @@ release.
 Practitioner Skills add expert judgment to all four. They open with a validation code,
 which is free for the trial.
 
+**Check a vendor's VPAT.** Load the report as a PDF, Word or web page file, and see how the
+levels it states compare with what Malimbe finds on the product's own pages.
+
 The best way to see how it works is to use it: the trial includes every tool for 30 days.
 Once it's installed, the included tutorial walks you through it, and your agent can tell
 you which tool to reach for.
@@ -167,7 +170,7 @@ These are stated plainly because a tool that overclaims is worse than no tool.
 
 ## Status
 
-**v0.11.6.** Built and tested; details may still change ahead of a 1.0 release. See
+**v0.12.0.** Built and tested; details may still change ahead of a 1.0 release. See
 [RELEASE-NOTES.md](RELEASE-NOTES.md) for what's new.
 
 ## Support

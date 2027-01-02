@@ -4,6 +4,9 @@ import { auditToMarkdown } from "../format.js";
 import { RENDERED_CHECKS_NOT_RUN } from "../engine/fetch.js";
 import { humanChecksFor } from "../rules/wcagCoverage.js";
 import { RULES } from "../rules/wcag-rules.js";
+import { applyStandardsToResult } from "../rules/en301549.js";
+import { parseStandards, WCAG_ONLY } from "../rules/standards.js";
+import { standardsArgs } from "./standardsArgs.js";
 const InputSchema = z
     .object({
     html: z
@@ -14,6 +17,7 @@ const InputSchema = z
         .array(z.string())
         .optional()
         .describe(`Optional subset of rule ids. Available: ${RULES.map((r) => r.id).join(", ")}.`),
+    ...standardsArgs,
     response_format: z
         .enum(["markdown", "json"])
         .default("markdown")
@@ -21,10 +25,10 @@ const InputSchema = z
 })
     .strict();
 /** Markup, audited as a11y_audit_html does. */
-export function runHtmlAudit(html, ruleIds) {
+export function runHtmlAudit(html, ruleIds, standards = WCAG_ONLY) {
     // Static analysis: say the rendered checks did not run, and list every
     // criterion a person must check (what the page contains is unknown).
-    return { ...auditHtml(html, ruleIds), review: [RENDERED_CHECKS_NOT_RUN], humanChecks: humanChecksFor(undefined) };
+    return applyStandardsToResult({ ...auditHtml(html, ruleIds), review: [RENDERED_CHECKS_NOT_RUN], humanChecks: humanChecksFor(undefined) }, standards);
 }
 export function registerAuditTool(server) {
     server.registerTool("a11y_audit_html", {
@@ -36,6 +40,7 @@ Use this to TEST existing UI (a component's rendered output, a page's source, or
 Args:
   - html (string): the markup to audit.
   - rule_ids (string[], optional): restrict to specific rules; omit to run all.
+  - wcag (boolean, default true) and en_301_549 ('off' | '4.1.1' | '3.2.1', default 'off'): the standards to report against, as in a11y_audit_url.
   - response_format ('markdown' | 'json'): default 'markdown'.
 
 Returns (json): { summary: { total, byImpact, rulesChecked, passed }, findings: [{ ruleId, title, wcag, level, impact, selector, snippet, detail, fix }], review: [{ ruleId, criterion, title, selector, snippet, detail, check }], humanChecks: [{ criterion, name, level, automated, check }] }. review and humanChecks are what a person must pass or fail: they are never counted as passes.
@@ -49,8 +54,8 @@ Scope: this is static analysis. It catches missing names, labels, roles, structu
             openWorldHint: false,
         },
     }, async (args) => {
-        const { html, rule_ids, response_format } = InputSchema.parse(args);
-        const result = runHtmlAudit(html, rule_ids);
+        const { html, rule_ids, response_format, wcag, en_301_549 } = InputSchema.parse(args);
+        const result = runHtmlAudit(html, rule_ids, parseStandards({ wcag, en_301_549 }));
         const structured = result;
         if (response_format === "json") {
             return {

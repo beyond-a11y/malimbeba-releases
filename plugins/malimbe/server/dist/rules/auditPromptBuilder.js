@@ -86,7 +86,7 @@ function leadingSteps(input, kind, crawl, maxPages) {
         return [
             "Build or start the component preview (Storybook, dev server, or this repo's test harness).",
             `Run a11y_audit_axe against that local URL with scope="internal"${spArg}${stArg}. Internal scope also checks each component against the pattern it claims to implement.`,
-            "For any component you cannot render, audit its rendered markup with a11y_audit_html.",
+            `For any component you cannot render, audit its rendered markup with a11y_audit_html${stArg.replace(" and", " with")}.`,
         ];
     }
     if (crawl) {

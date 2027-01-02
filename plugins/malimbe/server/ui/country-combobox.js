@@ -50,7 +50,7 @@ export class CountryCombobox extends HTMLElement {
     const shadow = this.attachShadow({ mode: "open", delegatesFocus: true });
     shadow.innerHTML = `<style>${styles}</style>
       <div class="field">
-        <label id="label" part="label">${this.getAttribute("label") || "Country"}</label>
+        <label id="label" part="label">${this.getAttribute("label") || "Country"}<span class="req" aria-hidden="true" hidden> *</span></label>
         <span class="hint" id="hint">Type to filter countries, then use the arrow keys to choose one.</span>
         <div class="control">
           <input part="input" type="text" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="country-options" aria-labelledby="label" aria-describedby="hint">
@@ -83,7 +83,10 @@ export class CountryCombobox extends HTMLElement {
 
   attributeChangedCallback(name) {
     if (name === "disabled") this.#syncDisabled();
-    if (name === "required") this.#input.required = this.hasAttribute("required");
+    if (name === "required") {
+      this.#input.required = this.hasAttribute("required");
+      this.shadowRoot.querySelector(".req").hidden = !this.#input.required;
+    }
   }
 
   get value() { return this.#selected?.value || ""; }

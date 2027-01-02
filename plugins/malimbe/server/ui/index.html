@@ -313,9 +313,10 @@ input:focus-visible + .knot strong::before,input:focus-visible + .knot strong::a
         <div id="audit-fields" hidden>
           <fieldset>
             <legend>Target</legend>
+            <p class="hint">Required fields are marked with an asterisk (*).</p>
             <label class="field" for="url">
-              <span>URL to audit</span>
-              <input type="url" id="url" name="url" placeholder="https://example.com/page" inputmode="url">
+              <span>URL to audit<span class="req" aria-hidden="true"> *</span></span>
+              <input type="url" id="url" name="url" aria-required="true" placeholder="https://example.com/page" inputmode="url">
               <span class="hint">Both Copy and Run default to a11y_audit_axe — a real-browser scan (the audit of record), not a quick fetch. Requires Playwright/Chromium; falls back to a11y_audit_url if unavailable.</span>
             </label>
             <label class="toggle"><input type="checkbox" id="opt-crawl">
@@ -451,7 +452,7 @@ input:focus-visible + .knot strong::before,input:focus-visible + .knot strong::a
   </div>
 
   <p class="foot">This form calls the exact same prompt builders as the MCP tools <code>a11y_build_prompt</code> (generate) and <code>a11y_build_audit_prompt</code> (audit) — not a re-implementation, the same compiled code. Generation modes map to the release gate — a generated component should pass <code>a11y_release_gate</code> before merge; an audit should end in a gate verdict with no critical defects remaining.</p>
-  <p class="foot">New here? <a href="./tutorial.html">Read the quick-start tutorial</a>. Already made a report? <a href="./acr.html">Review a conformance report</a>.</p>
+  <p class="foot">New here? <a href="./tutorial.html">Read the quick-start tutorial</a>. Already made a report? <a href="./acr.html">Review a conformance report</a>. Checking a supplier? <a href="./vendor-acr.html">Compare a vendor VPAT</a>.</p>
   </main>
 </div>
 

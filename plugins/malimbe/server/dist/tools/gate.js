@@ -41,6 +41,8 @@ Risk tier (from the component name) is informational. It does not change the ver
 
 PROVENANCE: the evidence record identifies WHICH artifact was audited. Automated gates only pass for a verifiable artifact (deployed / package / ci-build) with an identifier. Pasted snippets and undeclared provenance cannot satisfy the automated gate — a sandbox render has no build step, dependencies, design tokens, or page context.
 
+STANDARDS: when the audit was reported against EN 301 549, the gate names each finding's clause and says how many clauses Malimbe does not check. The edition is read from the evidence; it never changes the verdict.
+
 This is the enforcement point: wire the verdict into CI (fail the build on BLOCKED).
 
 Args:
@@ -50,7 +52,7 @@ Args:
   - attestations: reviewer-attributed manual/hybrid gate records tied to the audit ID.
   - min_impact: blocking threshold (default 'moderate'); critical always blocks.
 
-Returns (json): { verdict, tier, tierName, automatedEvaluated, provenance: { kind, rank, name, ref, satisfiesAutomatedGate, caveat }, criticalDefects, gates: [{ id, name, evidence, status, reason, findings? }], unmet, warnings }.`,
+Returns (json): { verdict, tier, tierName, automatedEvaluated, provenance: { kind, rank, name, ref, satisfiesAutomatedGate, caveat }, criticalDefects, standards?, gates: [{ id, name, evidence, status, reason, findings? }], unmet, warnings }.`,
         inputSchema: InputSchema.shape,
         annotations: {
             readOnlyHint: true,

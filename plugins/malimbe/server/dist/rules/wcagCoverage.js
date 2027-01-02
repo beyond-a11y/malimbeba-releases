@@ -102,6 +102,9 @@ export function mergeFacts(all) {
         forms: known.some((f) => f.forms),
         passwordField: known.some((f) => f.passwordField),
         graphics: known.reduce((n, f) => n + f.graphics, 0),
+        videoCount: known.reduce((n, f) => n + (f.videoCount ?? 0), 0),
+        captionedVideoCount: known.reduce((n, f) => n + (f.captionedVideoCount ?? 0), 0),
+        videoControlsCount: known.reduce((n, f) => n + (f.videoControlsCount ?? 0), 0),
     };
 }
 const UNDERSTANDING = "https://www.w3.org/WAI/WCAG22/Understanding/";

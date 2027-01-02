@@ -325,6 +325,8 @@ export function buildReport(run) {
         ...(run.humanChecks ? { humanChecks: run.humanChecks } : {}),
         ...(run.standards ? { standards: run.standards } : {}),
         ...(run.enClauses ? { enClauses: run.enClauses } : {}),
+        ...(run.chapter7 ? { chapter7: run.chapter7 } : {}),
+        ...(run.functionalPerformance ? { functionalPerformance: run.functionalPerformance } : {}),
     };
 }
 function originText(origins) {
@@ -401,6 +403,6 @@ export function reportToMarkdown(r) {
         : "";
     const foot = "\n\n---\n_Automated results only. A clean scan is necessary, not sufficient: keyboard interaction flows, screen-reader output, and cognitive clarity require manual review._";
     const stack = r.stack ? `\n\n${stackToMarkdown(r.stack)}` : "";
-    const human = humanCheckMarkdown(r.review, r.humanChecks, r.standards, r.enClauses);
+    const human = humanCheckMarkdown(r.review, r.humanChecks, r.standards, r.enClauses, r.chapter7, r.functionalPerformance);
     return head + conf + executive + stack + sev + crit + componentReviews + componentSummaries + gaps + (human ? `\n\n${human}` : "") + foot;
 }

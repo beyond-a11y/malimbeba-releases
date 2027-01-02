@@ -119,11 +119,11 @@ const REVIEW_SECTION_LIMIT = 10000;
  * then every WCAG criterion that applies and what a person must check. Shown
  * in every report, so a clean automated result is never read as a pass.
  */
-export function humanCheckMarkdown(review, checks, standards, enClauses) {
+export function humanCheckMarkdown(review, checks, standards, enClauses, chapter7, functionalPerformance) {
     const items = review ?? [];
     const crit = checks ?? [];
     const unchecked = standards?.en ? enClauses ?? [] : [];
-    if (!items.length && !crit.length && !unchecked.length)
+    if (!items.length && !crit.length && !unchecked.length && !chapter7?.length && !functionalPerformance?.length)
         return "";
     const parts = ["## Needs a human check", "", "A person has to pass or fail these. Automated checks cannot decide them, so they are not counted as passes."];
     if (items.length) {
@@ -158,6 +158,19 @@ export function humanCheckMarkdown(review, checks, standards, enClauses) {
             parts.push("", `### ${en.document} clauses to check by hand (${crit.length} apply)`);
             for (const c of crit)
                 parts.push(`- **EN ${c.en} ${c.name}** (WCAG ${c.criterion}, ${c.level}): ${c.check}`);
+        }
+    }
+    if (chapter7?.length) {
+        parts.push("", "### EN 301 549 chapter 7 presence checks");
+        for (const check of chapter7) {
+            parts.push(`- **EN ${check.clause} ${check.title}: ${check.status}.** ${check.detail}`);
+        }
+    }
+    if (functionalPerformance?.length) {
+        parts.push("", "### EN 301 549 functional performance statements");
+        parts.push("Automated checks do not decide these statements. A person must assess the statement against the tested ICT.");
+        for (const row of functionalPerformance) {
+            parts.push(`- **EN ${row.clause} ${row.title}.** Applicability: ${row.when ?? "No applicability condition is stated."}`);
         }
     }
     const main = parts.join("\n");
@@ -196,14 +209,14 @@ function enUncheckedMarkdown(en, rows) {
     return parts.join("\n");
 }
 /** The human-check section for a crawl: every page's review items (named by page), then the criteria once. */
-export function crawlHumanCheckMarkdown(pages, checks, standards, enClauses) {
+export function crawlHumanCheckMarkdown(pages, checks, standards, enClauses, chapter7, functionalPerformance) {
     const all = pages.flatMap((p) => (p.ok && p.result?.review ? p.result.review.map((r) => ({ ...r, title: `${r.title} (${p.finalUrl ?? p.url})` })) : []));
     // "axe-core and the rendered checks did not run" is the same on every static page: say it once.
     const notRun = all.filter((r) => r.ruleId === "rendered-checks-not-run");
     const items = all.filter((r) => r.ruleId !== "rendered-checks-not-run");
     if (notRun.length)
         items.unshift({ ...notRun[0], title: `axe-core and the rendered checks did not run (${notRun.length} page(s))` });
-    return humanCheckMarkdown(items, checks, standards, enClauses);
+    return humanCheckMarkdown(items, checks, standards, enClauses, chapter7, functionalPerformance);
 }
 /** Which engines produced the result, so a reader knows whether axe-core ran. */
 function enginesLine(result) {
@@ -226,7 +239,7 @@ export function auditToMarkdown(result) {
     const engines = `\n\n${enginesLine(result)}` +
         (std ? `\nStandards: ${std.label}.` : "") +
         (std ? ` ${leftOutText(std, "issue(s)")}`.trimEnd() : "");
-    const human = humanCheckMarkdown(result.review, result.humanChecks, result.standards, result.enClauses);
+    const human = humanCheckMarkdown(result.review, result.humanChecks, result.standards, result.enClauses, result.chapter7, result.functionalPerformance);
     const tail = human ? `\n\n${human}` : "";
     const reviewCount = result.review?.length ?? 0;
     if (summary.passed) {
@@ -270,7 +283,25 @@ export function checklistToMarkdown(sections) {
         .join("\n\n");
     return clamp(body);
 }
+/** " — EN 9.1.4.3 (WCAG 1.4.3)", or that the edition has no clause for it; "" for WCAG only. */
+function gateClause(f, std) {
+    if (!std || !f.en)
+        return "";
+    if (!f.criteria?.length)
+        return ` — best practice, no clause in ${std.en.document}`;
+    const wcag = `WCAG ${f.criteria.join(", ")}`;
+    if (!f.en.length)
+        return ` — ${wcag}, no clause in ${std.en.document}`;
+    return std.wcag ? ` — ${wcag}; EN ${f.en.join(", ")}` : ` — EN ${f.en.join(", ")} (${wcag})`;
+}
 export function gateToMarkdown(r) {
+    const std = r.standards;
+    const stdLine = std
+        ? `\n\n**Standards:** ${std.label}. The gate counts every finding, with or without a clause` +
+            `${std.findingsWithoutClause ? ` (${std.findingsWithoutClause} without one)` : ""}. ` +
+            `${std.clausesWithoutCheck} EN 301 549 V${std.en.edition} clauses are not checked by Malimbe: a person has to assess the ones that apply.`
+        : "";
+    const line = (f) => `${f.evidence[0] ? `\`${f.evidence[0]}\`` : `\`${f.ruleId}\``} — ${f.detail}${gateClause(f, std)}`;
     const tierLine = r.tier
         ? `Risk **Tier ${r.tier}** (${r.tierName}). `
         : `Risk tier **unresolved** (unknown component). `;
@@ -283,7 +314,7 @@ export function gateToMarkdown(r) {
         .map((g) => {
         const mark = g.status === "pass" ? "✅" : "⛔";
         const detail = g.findings?.length
-            ? "\n" + g.findings.map((f) => `      · ${f.evidence[0] ? `\`${f.evidence[0]}\`` : `\`${f.ruleId}\``} — ${f.detail}`).join("\n")
+            ? "\n" + g.findings.map((f) => `      · ${line(f)}`).join("\n")
             : "";
         return `  ${mark} **${g.name}** (${g.evidence}) — ${g.reason}${detail}`;
     })
@@ -293,12 +324,12 @@ export function gateToMarkdown(r) {
         : `## ⛔ ENTERPRISE RELEASE GATE: BLOCKED`;
     const crit = r.criticalDefects.length
         ? `\n\n**${r.criticalDefects.length} critical defect(s)** — release cannot proceed while any remain:\n` +
-            r.criticalDefects.map((f) => `  · ${f.evidence[0] ? `\`${f.evidence[0]}\`` : `\`${f.ruleId}\``} — ${f.detail}`).join("\n")
+            r.criticalDefects.map((f) => `  · ${line(f)}`).join("\n")
         : "";
     const footer = r.verdict === "PASS"
         ? `\n\nAll seven gates passed and no critical defects remain, for the artifact named above. Attestations are trust-based — a PASS confirms the gate conditions were recorded as met, not that manual reviews were done well.`
         : `\n\n${r.unmet.length} gate(s) unmet. Resolve every item and re-run. In CI, this verdict should fail the build.`;
-    return clamp(`${header}\n\n${tierLine}${warnLine}${provLine}\n\nGate status:\n\n${rows}${crit}${footer}`);
+    return clamp(`${header}\n\n${tierLine}${warnLine}${provLine}${stdLine}\n\nGate status:\n\n${rows}${crit}${footer}`);
 }
 export function guidanceToMarkdown(g) {
     const kb = g.keyboard.map((k) => `  - \`${k.key}\` — ${k.action}`).join("\n");

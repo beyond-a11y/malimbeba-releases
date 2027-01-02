@@ -1,6 +1,6 @@
 {
   "name": "malimbe",
-  "version": "0.11.6",
+  "version": "0.12.0",
   "description": "Rigorous, end-user-focused accessibility for coding agents: build, review, govern to WCAG 2.2 AA.",
   "author": {
     "name": "Beyond-A11y, LLC",

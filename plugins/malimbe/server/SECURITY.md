@@ -65,11 +65,12 @@ you install Chromium through Malimbe rather than using an installed Chrome or Ed
 | Configuration folder: `~/.malimbeba`, or `MALIMBEBA_CONFIG_DIR` | `license-key` (the activated validation code), `license-activation.json` (licence id and acceptance time), `first-run` (trial start time), `renewed-license` (a renewed subscription code), and `evidence/` when the project's evidence folder cannot be written |
 | `<project>/.malimbeba/evidence/`, or `MALIMBEBA_EVIDENCE_DIR` | One JSON record per browser audit: the audited URL or file, the report and its findings with short pieces of the page's markup, the policy version and Malimbe's version |
 | `<project>/.malimbeba/acr/` | Accessibility Conformance Report drafts and their HTML and PDF output |
+| `<project>/.malimbeba/vendor-acr/` | Comparisons of a vendor's VPAT with Malimbe's findings (JSON, HTML, PDF): the file's name, the levels and remarks read from it, and the findings on the pages you gave. The VPAT file itself is not copied there |
 | `<project>/a11y-manifest.json`, or `A11Y_MANIFEST_PATH` | Component manifest, written only by `a11y_manifest_record` |
 | Playwright's browser folder, or `PLAYWRIGHT_BROWSERS_PATH` | Chromium, only if installed through Malimbe |
 
 `<project>` is the folder Malimbe is started in. Treat the validation code as you would a
-licence key, and never commit it to a repository. Evidence records and ACR drafts hold the URLs and findings of the pages you audited, and
+licence key, and never commit it to a repository. Evidence records, ACR drafts and VPAT comparisons hold the URLs and findings of the pages you audited, and
 evidence holds short pieces of their markup, which can include text from the page. Treat them
 like the pages themselves; keep them out of public repositories if those pages are private.
 
@@ -90,8 +91,9 @@ in your browser:
 - A request whose `Host` is not `127.0.0.1:<port>` or `localhost:<port>` gets 403, which
   stops DNS-rebinding pages.
 - Every POST must be `application/json`, and when the browser sends an `Origin`, it must be
-  the UI's own; otherwise 403. Request bodies are limited to 1 MB.
-- With no valid licence or trial, the audit and ACR routes answer 403 with the licence
+  the UI's own; otherwise 403. Request bodies are limited to 1 MB, or 28 MB where you load a
+  VPAT file (the file itself: 20 MB, or 5 MB for a web page file).
+- With no valid licence or trial, the audit, ACR and VPAT routes answer 403 with the licence
   message and run nothing.
 
 **`a11y_audit_demo`** serves the component files you pass it from a temporary server on

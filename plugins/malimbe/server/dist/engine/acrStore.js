@@ -24,7 +24,7 @@ function pathFor(id, root) {
     return resolve(acrDirectory(root), `${checkAcrId(id)}.json`);
 }
 export function saveAcrDraft(draft, root = process.cwd()) {
-    decideAcr({ pages: draft.pages, overrides: draft.overrides }); // refuse to save what cannot be decided
+    decideAcr({ pages: draft.pages, overrides: draft.overrides, enEdition: draft.enEdition }); // refuse to save what cannot be decided
     const path = pathFor(draft.id, root);
     mkdirSync(acrDirectory(root), { recursive: true });
     const tmp = `${path}.tmp`;
@@ -52,7 +52,7 @@ export function listAcrDrafts(root = process.cwd()) {
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 export function decideDraft(draft) {
-    return decideAcr({ pages: draft.pages, overrides: draft.overrides });
+    return decideAcr({ pages: draft.pages, overrides: draft.overrides, enEdition: draft.enEdition });
 }
 /** A copy of the draft with a reviewer's level set (or cleared with `null`). */
 export function withAcrOverride(draft, criterion, override, now = new Date()) {
@@ -65,7 +65,7 @@ export function withAcrOverride(draft, criterion, override, now = new Date()) {
         overrides[criterion] = { ...override, reason: override.reason.trim(), at: override.at ?? now.toISOString().slice(0, 10) };
     }
     const next = { ...draft, overrides, updatedAt: now.toISOString() };
-    decideAcr({ pages: next.pages, overrides: next.overrides }); // validates criterion, level and reason
+    decideAcr({ pages: next.pages, overrides: next.overrides, enEdition: next.enEdition }); // validates criterion, level and reason
     return next;
 }
 /** A copy of the draft with report details changed. */

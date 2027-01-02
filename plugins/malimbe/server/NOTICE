@@ -12,8 +12,10 @@ Third-party components are used under their respective licenses. Direct dependen
   - axe-core (MPL-2.0, by Deque Systems)
   - he (MIT)
   - node-html-parser (MIT)
+  - parse5 (MIT)
   - pdf-lib (MIT)
   - undici (MIT)
+  - unpdf (MIT; it contains a build of Mozilla's PDF.js, Apache-2.0, with OpenJPEG, BSD-2-Clause, and qcms, MIT)
   - zod (MIT)
   - playwright-core (Apache-2.0; optional dependency)
 

@@ -1,3 +1,4 @@
+import { enClausesFor, enUncheckedClauses, functionalPerformanceStatements } from "../rules/en301549.js";
 import { loadAuditEvidence } from "./evidence.js";
 import { PROVENANCE_INDEX, REQUIRED_GATES, RISK_TIERS, resolveTier, } from "../policy/policy.js";
 const IMPACT_ORDER = {
@@ -64,7 +65,10 @@ export function evaluateGate(input) {
             : pTier.caveat,
     };
     const automatedEvaluated = !!evidence;
-    const allFindings = evidence?.automatedFindings ?? [];
+    // The edition comes from the hash-checked evidence, so the gate can't name another one than the audit did.
+    const std = evidence?.report.standards;
+    const edition = std?.en?.edition;
+    const allFindings = (evidence?.automatedFindings ?? []).map((f) => edition && f.criteria ? { ...f, en: enClausesFor(f.criteria, edition) } : f);
     const criticalDefects = allFindings.filter((f) => f.impact === "critical");
     const blocking = allFindings.filter((f) => IMPACT_ORDER[f.impact] <= threshold);
     const gates = REQUIRED_GATES.map((gate) => {
@@ -125,6 +129,16 @@ export function evaluateGate(input) {
         evidence: { auditId: evidence?.auditId ?? null, evidenceRef: input.evidenceRef ?? null, policyVersion: evidence?.policy.version ?? null, reportDigest: evidence?.reportDigest ?? null },
         provenance,
         criticalDefects,
+        ...(std?.en
+            ? { standards: {
+                    label: std.label, wcag: std.wcag, en: { edition: std.en.edition, document: std.en.document },
+                    findingsWithoutClause: allFindings.filter((f) => f.en?.length === 0).length,
+                    clausesWithoutCheck: new Set([
+                        ...(evidence.report.enClauses ?? enUncheckedClauses(std.en.edition)),
+                        ...functionalPerformanceStatements(std.en.edition),
+                    ].map((r) => r.clause)).size,
+                } }
+            : {}),
         gates,
         unmet,
         warnings,

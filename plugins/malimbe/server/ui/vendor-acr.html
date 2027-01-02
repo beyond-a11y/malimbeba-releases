@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vendor VPAT comparison — Malimbe</title>
+  <style>
+    :root{color-scheme:light;--bg:#f8f9fa;--surface:#fff;--ink:#111318;--muted:#4f5663;--line:#6b7280;--accent:#0c3c60;--accent-ink:#fff;--focus:#0c3c60;--error:#a4161a}
+    :root[data-theme="dark"]{color-scheme:dark;--bg:#0a0b0d;--surface:#15181e;--ink:#f2f3f5;--muted:#a9b1bd;--line:#7a8494;--accent:#8cbcdb;--accent-ink:#0a0b0d;--focus:#8cbcdb;--error:#ff9b94}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{max-width:1120px;margin:auto;padding:28px 20px 64px}.masthead{border-bottom:2px solid var(--ink);padding-bottom:16px;margin-bottom:22px}.eyebrow{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}h1{margin:.25rem 0;font-size:clamp(24px,4vw,34px)}h2{font-size:1.25rem}main{min-width:0}.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}label{display:block;font-weight:600}input,select,textarea,button{font:inherit}input,select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:10px 12px}textarea{min-height:100px;resize:vertical}::placeholder{color:var(--muted);opacity:1}a{color:var(--accent)}.theme-toggle{margin-top:14px;border-radius:999px;gap:8px;cursor:pointer}.full{grid-column:1/-1}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}button,.btn{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:8px 14px;text-decoration:none;display:inline-flex;align-items:center}.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.error{color:var(--error);font-weight:700;margin:4px 0}.error:empty{display:none}.muted{color:var(--muted)}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.sr-only:focus{position:static;width:auto;height:auto;margin:0;overflow:visible;clip:auto;white-space:normal;padding:8px;border:1px solid var(--line);background:var(--surface)}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}.drafts{list-style:none;padding:0;margin:0}.drafts li{border-top:1px solid var(--line);padding:10px 0}.drafts li:first-child{border-top:0}@media(max-width:640px){.grid{grid-template-columns:minmax(0,1fr)}.full{grid-column:auto}}@media(forced-colors:active){button.primary{border:2px solid ButtonText}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <a class="sr-only" href="#main">Skip to main content</a>
+  <div class="wrap">
+    <header class="masthead">
+      <p class="eyebrow">Malimbe · Procurement review</p>
+      <h1>Compare a vendor VPAT</h1>
+      <p>Use only with permission to read the vendor report and test the named product pages. Reports stay on this computer.</p>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false"><span aria-hidden="true">🌙</span> Dark mode</button>
+    </header>
+    <main id="main">
+      <section class="panel" aria-labelledby="build-h">
+        <h2 id="build-h">Build a comparison</h2>
+        <form id="vendor-form" novalidate>
+          <p class="muted">Required fields are marked with an asterisk (*).</p>
+          <div class="grid">
+            <div><label for="title">Report title<span class="req" aria-hidden="true"> *</span></label><input id="title" name="title" value="Vendor VPAT comparison" required></div>
+            <div><label for="product_name">Product or version<span class="req" aria-hidden="true"> *</span></label><input id="product_name" name="product_name" required></div>
+            <div><label for="source_file">VPAT file<span class="req" aria-hidden="true"> *</span></label><p id="source_file-hint" class="muted">HTML, DOCX or PDF with text, up to 20 MB (HTML up to 5 MB). Malimbe reads it on this computer.</p><input id="source_file" name="source_file" type="file" required accept=".html,.htm,.docx,.pdf" aria-describedby="source_file-hint"></div>
+            <div><label for="format">Source format</label><select id="format" name="format"><option value="">Detect from file name</option><option value="html">HTML</option><option value="docx">DOCX</option><option value="pdf">Text PDF</option></select></div>
+            <div><label for="vendor_product_version">Vendor product version</label><input id="vendor_product_version" name="vendor_product_version"></div>
+            <div><label for="vendor_report_date">Vendor report date</label><input id="vendor_report_date" name="vendor_report_date" placeholder="2026-12-29"></div>
+            <div><label for="en_301_549">EN 301 549 edition</label><select id="en_301_549" name="en_301_549"><option value="off">Not included</option><option value="4.1.1">V4.1.1</option><option value="3.2.1">V3.2.1</option></select></div>
+            <div><label for="results_dir">Saved evidence directory</label><input id="results_dir" name="results_dir" placeholder="Optional folder of Malimbe JSON results"></div>
+            <div class="full"><label for="pages">Pages to test<span class="req" aria-hidden="true"> *</span></label><p id="pages-hint" class="muted">One per line as name | address. With a saved evidence directory, use name | the file name before the two underscores.</p><textarea id="pages" name="pages" aria-describedby="pages-hint" placeholder="homepage | https://example.test/&#10;checkout | https://example.test/checkout" required></textarea></div>
+            <div class="full"><label for="redact">Terms that must never appear</label><textarea id="redact" name="redact" placeholder="One name or term per line"></textarea></div>
+          </div>
+          <p id="error" class="error" role="alert"></p>
+          <div class="actions"><button id="build" class="primary" type="submit">Build comparison</button></div>
+          <p id="status" role="status" class="muted"></p>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="reports-h">
+        <h2 id="reports-h">Local reports</h2>
+        <ul id="reports" class="drafts"></ul>
+        <p id="reports-empty" class="muted">No vendor VPAT reports yet.</p>
+      </section>
+      <p class="muted">Back to <a href="./guided.html">the guided prompt builder</a> or <a href="./index.html">the expert view</a>. Made a report of your own? <a href="./acr.html">Review a conformance report</a>.</p>
+    </main>
+  </div>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    const root = document.documentElement;
+    const applyTheme = (theme) => {
+      root.setAttribute('data-theme', theme);
+      $('theme-toggle').innerHTML = theme === 'dark' ? '<span aria-hidden="true">☀</span> Light mode' : '<span aria-hidden="true">🌙</span> Dark mode';
+      $('theme-toggle').setAttribute('aria-pressed', String(theme === 'dark'));
+      localStorage.setItem('malimbeba-ui-theme', theme);
+    };
+    applyTheme(localStorage.getItem('malimbeba-ui-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    $('theme-toggle').addEventListener('click', () => applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+    const esc = (value) => String(value).replace(/[&<>"]/g, (char) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[char]));
+    const say = (message) => { $('status').textContent = message; };
+    async function api(path, body) {
+      const response = await fetch(path, body ? { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) } : {});
+      const data = await response.json().catch(() => ({ error:`The server answered ${response.status}.` }));
+      if (!response.ok) throw new Error(data.error || `The server answered ${response.status}.`);
+      return data;
+    }
+    async function loadReports() {
+      const data = await api('/api/vendor-acr');
+      $('reports-empty').hidden = data.drafts.length > 0;
+      $('reports').innerHTML = data.drafts.map((draft) => `<li><strong>${esc(draft.title)}</strong><div class="actions"><a class="btn" href="/api/vendor-acr/${encodeURIComponent(draft.id)}/report.html">Open HTML</a><a class="btn" href="/api/vendor-acr/${encodeURIComponent(draft.id)}/report.pdf">Download PDF</a></div></li>`).join('');
+    }
+    const HINTS = { pages: 'pages-hint', source_file: 'source_file-hint' };
+    const MAX_FILE_BYTES = 20 * 1024 * 1024;
+    /** The file's bytes as base64, which is how a file travels in this page's JSON request. */
+    const base64Of = (file) => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).slice(String(reader.result).indexOf(',') + 1));
+      reader.onerror = () => reject(new Error('The VPAT file could not be read. Choose it again.'));
+      reader.readAsDataURL(file);
+    });
+    const EMPTY = {
+      title: 'Enter a report title.',
+      product_name: 'Enter the product name or version.',
+      source_file: 'Choose the VPAT file.',
+      pages: 'Add at least one page to test.',
+    };
+    // The message sits just above the field it is about, or by the button when it is about none.
+    function showError(message, field) {
+      const error = $('error');
+      error.textContent = '';
+      (field ?? document.querySelector('#vendor-form .actions')).before(error);
+      error.textContent = message;
+    }
+    function clearErrors(form) {
+      $('error').textContent = '';
+      for (const field of form.querySelectorAll('[aria-invalid]')) {
+        field.removeAttribute('aria-invalid');
+        HINTS[field.id] ? field.setAttribute('aria-describedby', HINTS[field.id]) : field.removeAttribute('aria-describedby');
+      }
+    }
+    function fail(field, message) {
+      showError(message, field);
+      field.setAttribute('aria-invalid', 'true');
+      field.setAttribute('aria-describedby', [HINTS[field.id], 'error'].filter(Boolean).join(' '));
+      field.focus();
+    }
+    let busy = false;
+    $('vendor-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (busy) return;
+      clearErrors(event.currentTarget);
+      const empty = [...event.currentTarget.querySelectorAll('[required]')].find((field) => !field.value.trim());
+      if (empty) return fail(empty, EMPTY[empty.id]);
+      const form = new FormData(event.currentTarget);
+      const file = $('source_file').files[0];
+      if (!String(form.get('format') || '') && !/\.(html?|docx|pdf)$/i.test(file.name)) {
+        return fail($('source_file'), 'Choose an HTML, DOCX or PDF file, or say which it is under Source format.');
+      }
+      if (file.size > MAX_FILE_BYTES) return fail($('source_file'), 'This file is larger than 20 MB, the most Malimbe reads.');
+      const saved = String(form.get('results_dir') || '').trim();
+      const lines = String(form.get('pages') || '').split(/\n+/).map((line) => line.trim()).filter(Boolean);
+      const pages = lines.map((line) => {
+        const bar = line.indexOf('|');
+        const name = line.slice(0, bar).trim();
+        const value = line.slice(bar + 1).trim();
+        return bar > 0 && name && value ? { name, [saved ? 'key' : 'url']: value } : null;
+      });
+      const bad = lines.find((line, i) => !pages[i]);
+      if (bad !== undefined) return fail($('pages'), `This page line needs a name, then |, then ${saved ? 'a file name' : 'an address'}: ${bad}`);
+      const body = {
+        title: String(form.get('title') || '').trim(),
+        product_name: String(form.get('product_name') || '').trim(),
+        format: String(form.get('format') || '') || undefined,
+        vendor_product_version: String(form.get('vendor_product_version') || '').trim(),
+        vendor_report_date: String(form.get('vendor_report_date') || '').trim(),
+        en_301_549: String(form.get('en_301_549') || 'off'),
+        results_dir: saved,
+        pages,
+        redact: String(form.get('redact') || '').split(/\n+/).map((term) => term.trim()).filter(Boolean),
+      };
+      busy = true;
+      $('build').setAttribute('aria-disabled', 'true');
+      say('Reading the VPAT file.');
+      try {
+        body.source_file = { name: file.name, data: await base64Of(file) };
+      } catch (error) {
+        busy = false;
+        $('build').removeAttribute('aria-disabled');
+        say('');
+        return fail($('source_file'), error.message);
+      }
+      say(saved ? 'Building the comparison from saved results.' : 'Checking the pages. This can take a few minutes; keep this window open.');
+      try {
+        const result = await api('/api/vendor-acr', body);
+        say('Vendor VPAT comparison saved on this computer.');
+        await loadReports();
+        location.href = result.html;
+      } catch (error) {
+        say('');
+        showError(error.message);
+      } finally {
+        busy = false;
+        $('build').removeAttribute('aria-disabled');
+      }
+    });
+    try { await loadReports(); } catch (error) { say(error.message); }
+  </script>
+</body>
+</html>

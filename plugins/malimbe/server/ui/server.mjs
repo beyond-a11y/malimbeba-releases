@@ -18,6 +18,15 @@ import { ACR_LEVELS } from "../dist/engine/acr.js";
 import { acrToHtml } from "../dist/engine/acrHtml.js";
 import { writeAcr } from "../dist/engine/acrOutput.js";
 import { decideDraft, listAcrDrafts, loadAcrDraft, withAcrDetails, withAcrOverride } from "../dist/engine/acrStore.js";
+import { runVendorAcrCheck } from "../dist/engine/vendorAcrRun.js";
+import {
+  listVendorAcrReports,
+  loadVendorAcrReport,
+  vendorAcrDirectory,
+  vendorAcrSummary,
+  vendorAcrToHtml,
+  writeVendorAcrPdf,
+} from "../dist/engine/vendorAcrReport.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)));
 const carouselSource = resolve(root, "..", "components", "carousel.js");
@@ -29,6 +38,8 @@ const docs = new Map([
 ]);
 const port = Number(process.env.MALIMBEBA_UI_PORT || 4173);
 const maxBodyBytes = 1024 * 1024;
+/** A chosen VPAT file travels as base64 in the request: 20 MB of file is under 27 MB of text, plus the form's other fields. */
+const maxVendorBodyBytes = 28 * 1024 * 1024;
 
 function dirname(path) {
   return path.replace(/[\\/][^\\/]*$/, "");
@@ -77,15 +88,20 @@ function contentType(path) {
   }[extname(path)] || "application/octet-stream";
 }
 
-async function readJson(req) {
+async function readJson(req, limit = maxBodyBytes, tooLarge = "Request body is too large.") {
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > maxBodyBytes) throw new Error("Request body is too large.");
+    if (size > limit) throw new Error(tooLarge);
     chunks.push(chunk);
   }
-  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch (error) {
+    // The parser's own message quotes part of the body; the caller gets plain words.
+    throw new Error("The request is not valid JSON.", { cause: error });
+  }
 }
 
 /** Audit as the page asked: signed in (in the sign-in window, masked unless keep_page_text) or not. */
@@ -149,6 +165,75 @@ function sameOriginJson(req) {
   return !origin || origin === `http://${req.headers.host}`;
 }
 
+/**
+ * The VPAT a vendor check reads: the file chosen in the page, sent as its name and base64 bytes,
+ * or a path on this computer. The bytes are only ever read as a report; the name is kept for the
+ * report's "VPAT file" line and to tell the format.
+ */
+function vendorSource(body, text) {
+  const file = body.source_file;
+  if (file && typeof file === "object") {
+    const name = text(file.name, 300);
+    const data = typeof file.data === "string" ? file.data : "";
+    if (!name || !data) throw new Error("Choose the VPAT file.");
+    if (data.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(data)) throw new Error("The VPAT file could not be read as a file. Choose it again.");
+    return { sourceData: Buffer.from(data, "base64"), sourceName: name };
+  }
+  const sourcePath = text(body.source_path, 4000);
+  if (!sourcePath) throw new Error("Choose the VPAT file.");
+  return { sourcePath };
+}
+
+/** Vendor VPAT reports live under <project>/.malimbeba/vendor-acr. */
+async function vendorAcrApi(req, res, path) {
+  if (path === "/api/vendor-acr" && req.method === "GET") {
+    return sendJson(res, 200, { root: vendorAcrDirectory(acrRoot), drafts: listVendorAcrReports(acrRoot) }), true;
+  }
+  const m = path.match(/^\/api\/vendor-acr\/([a-z0-9][a-z0-9-]{0,79})(\/report\.html|\/report\.pdf)?$/);
+  if (m) {
+    const [, id, action] = m;
+    const report = loadVendorAcrReport(id, acrRoot);
+    if (!action && req.method === "GET") return sendJson(res, 200, report), true;
+    if (action === "/report.html" && req.method === "GET") {
+      return sendText(res, 200, "text/html; charset=utf-8", vendorAcrToHtml(report)), true;
+    }
+    if (action === "/report.pdf" && req.method === "GET") {
+      const file = await writeVendorAcrPdf(report, acrRoot);
+      if (!file) throw new Error("No browser available to print the PDF.");
+      sendText(res, 200, "application/pdf", await readFile(file), { "Content-Disposition": `attachment; filename="${id}.pdf"` });
+      return true;
+    }
+  }
+  if (path === "/api/vendor-acr" && req.method === "POST") {
+    const body = await readJson(req, maxVendorBodyBytes, "The VPAT file is larger than 20 MB.");
+    const text = (value, max) => String(value || "").trim().slice(0, max) || undefined;
+    const source = vendorSource(body, text);
+    const productName = text(body.product_name, 300);
+    if (!productName) throw new Error("Enter the product name.");
+    // Refused, not cut short: a dropped page would go unaudited and a dropped name unredacted.
+    if (body.pages?.length > 20) throw new Error("Give at most 20 product pages.");
+    if (body.redact?.length > 20) throw new Error("Give at most 20 names to redact.");
+    const pages = (Array.isArray(body.pages) ? body.pages : [])
+      .map((p) => ({ name: text(p?.name, 60), url: text(p?.url, 4000), key: text(p?.key, 200) }));
+    if (!pages.length || pages.some((p) => !p.name)) throw new Error("Give at least one product page, each with a name.");
+    const { id, report } = await runVendorAcrCheck({
+      title: text(body.title, 200),
+      productName,
+      vendorProductVersion: text(body.vendor_product_version, 300),
+      vendorReportDate: text(body.vendor_report_date, 60),
+      ...source,
+      format: ["html", "docx", "pdf"].includes(body.format) ? body.format : undefined,
+      enEdition: ["4.1.1", "3.2.1"].includes(body.en_301_549) ? body.en_301_549 : undefined,
+      redact: Array.isArray(body.redact) ? body.redact.map((term) => String(term).slice(0, 200)) : undefined,
+      pages,
+      resultsDir: text(body.results_dir, 4000),
+    }, { root: acrRoot });
+    const links = { html: `/api/vendor-acr/${id}/report.html`, pdf: `/api/vendor-acr/${id}/report.pdf` };
+    return sendJson(res, 200, { id, ...links, problems: report.problems, summary: vendorAcrSummary(report) }), true;
+  }
+  return false;
+}
+
 
 /** /api/acr routes. Returns true when it handled the request. */
 async function acrApi(req, res, path) {
@@ -195,7 +280,7 @@ const server = createServer(async (req, res) => {
     if (req.method === "POST" && !sameOriginJson(req)) {
       return sendJson(res, 403, { error: "Changes are accepted only as JSON from this Malimbe page." });
     }
-    const isApi = requestUrl.pathname === "/api/audit" || requestUrl.pathname === "/api/signin" || requestUrl.pathname.startsWith("/api/acr");
+    const isApi = requestUrl.pathname === "/api/audit" || requestUrl.pathname === "/api/signin" || requestUrl.pathname.startsWith("/api/acr") || requestUrl.pathname.startsWith("/api/vendor-acr");
     if (isApi) {
       const refusal = await licenceRefusal();
       if (refusal) return sendJson(res, 403, refusal);
@@ -237,6 +322,13 @@ const server = createServer(async (req, res) => {
         if (await acrApi(req, res, requestUrl.pathname)) return;
       } catch (error) {
         return sendJson(res, 400, { error: error instanceof Error ? error.message : "The ACR request failed." });
+      }
+    }
+    if (requestUrl.pathname.startsWith("/api/vendor-acr")) {
+      try {
+        if (await vendorAcrApi(req, res, requestUrl.pathname)) return;
+      } catch (error) {
+        return sendJson(res, 400, { error: error instanceof Error ? error.message : "The vendor VPAT request failed." });
       }
     }
     if (req.method !== "GET" && req.method !== "HEAD") return sendJson(res, 405, { error: "Method not allowed." });

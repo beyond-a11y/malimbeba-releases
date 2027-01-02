@@ -2,7 +2,7 @@ import { z } from "zod";
 import { crawlAudit } from "../engine/fetch.js";
 import { aggregateCrawl, crawlToMarkdown, crawlHumanCheckMarkdown } from "../format.js";
 import { mergeFacts } from "../rules/wcagCoverage.js";
-import { applyStandardsToResult, enUncheckedClauses, humanChecksForStandards, leftOutText, standardsInfo } from "../rules/en301549.js";
+import { applyStandardsToResult, crawlChapter7, enClausesToAssess, functionalPerformanceStatements, humanChecksForStandards, leftOutText, standardsInfo } from "../rules/en301549.js";
 import { parseStandards, WCAG_ONLY } from "../rules/standards.js";
 import { standardsArgs } from "./standardsArgs.js";
 import { RULES } from "../rules/wcag-rules.js";
@@ -44,10 +44,12 @@ export async function runCrawlAudit(url, maxPages, render, ruleIds, standards = 
     const humanChecks = humanChecksForStandards(facts, standards);
     const sum = (key) => pages.reduce((n, p) => n + (p.result?.standards?.[key] ?? 0), 0);
     const info = standards.en ? standardsInfo(standards, sum("leftOut"), sum("reviewLeftOut")) : undefined;
-    const enClauses = standards.en ? enUncheckedClauses(standards.en, facts) : undefined;
-    const payload = { start: url, aggregate, stack, humanChecks, ...(info ? { standards: info, enClauses } : {}), pages: pages.map(({ stack: _s, ...rest }) => rest) };
+    const chapter7 = standards.en ? crawlChapter7(pages) : undefined;
+    const enClauses = standards.en ? enClausesToAssess(standards.en, facts, chapter7) : undefined;
+    const functionalPerformance = standards.en ? functionalPerformanceStatements(standards.en) : undefined;
+    const payload = { start: url, aggregate, stack, humanChecks, ...(info ? { standards: info, enClauses, chapter7, functionalPerformance } : {}), pages: pages.map(({ stack: _s, ...rest }) => rest) };
     const standardsLine = info ? `Standards: ${info.label}. ${leftOutText(info, "issue(s) across the pages")}`.trimEnd() : "";
-    const markdown = [crawlToMarkdown(url, pages, aggregate, info), standardsLine, crawlStackToMarkdown(stack), crawlHumanCheckMarkdown(pages, humanChecks, info, enClauses)].filter(Boolean).join("\n\n");
+    const markdown = [crawlToMarkdown(url, pages, aggregate, info), standardsLine, crawlStackToMarkdown(stack), crawlHumanCheckMarkdown(pages, humanChecks, info, enClauses, chapter7, functionalPerformance)].filter(Boolean).join("\n\n");
     return { payload, markdown };
 }
 export function registerCrawlAuditTool(server) {

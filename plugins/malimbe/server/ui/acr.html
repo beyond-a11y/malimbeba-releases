@@ -28,7 +28,9 @@
   .drafts{list-style:none;padding:0;margin:0;display:grid;gap:8px}
   .drafts a{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink)}
   .drafts a[aria-current="page"]{border-width:3px}
-  .counts{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:.5rem 0}
+  .count-groups{display:grid;gap:12px;margin:.5rem 0}
+  .count-group h3{font-size:1rem;margin:0}
+  .counts{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:.35rem 0 0}
   .counts li{border:1px solid var(--line);border-radius:8px;padding:4px 10px}
   .actions{display:flex;flex-wrap:wrap;gap:10px;margin:.75rem 0}
   fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:0 0 12px}
@@ -44,6 +46,7 @@
   td.level{width:16%;font-weight:600}
   .basis{display:block;font-weight:400;font-size:.85rem;color:var(--muted)}
   code{font-family:var(--mono);font-size:.9em}
+  code{overflow-wrap:anywhere}
   label.field{display:block;font-weight:600;margin:12px 0 4px}
   .hint{font-size:.9rem;color:var(--muted);margin:0 0 6px}
   textarea,input[type=text]{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
@@ -63,7 +66,7 @@
   <header class="masthead">
     <p class="eyebrow"><img class="mark-light" src="assets/malimbe-mark-ink.png" alt="" width="16" height="16" style="vertical-align:-2px;margin-right:6px"><img class="mark-dark" src="assets/malimbe-mark-paper.png" alt="" width="16" height="16" style="vertical-align:-2px;margin-right:6px">Malimbe · Conformance reports</p>
     <h1>Review an Accessibility Conformance Report</h1>
-    <p>Malimbe decides each criterion's level from the evidence in its remarks. Review each one: keep Malimbe's level or set your own, and say why. Your reason goes into the report beside Malimbe's level.</p>
+    <p>Malimbe decides each WCAG criterion and selected EN 301 549 clause from the evidence in its remarks. Review each row: keep Malimbe's level or set your own, and say why. Your reason goes into the report beside Malimbe's level.</p>
     <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false"><span aria-hidden="true">🌙</span> Dark mode</button>
   </header>
 
@@ -78,7 +81,7 @@
 
     <section id="report" class="panel" aria-labelledby="report-h" hidden>
       <h2 id="report-h"></h2>
-      <ul id="counts" class="counts" aria-label="Levels"></ul>
+      <div id="counts" class="count-groups"></div>
       <p id="basis-note"></p>
       <div class="actions">
         <a class="btn" id="open-html" href="#" target="_blank" rel="noopener">Open the report<span class="sr-only"> (opens in a new tab)</span></a>
@@ -88,8 +91,9 @@
       <details>
         <summary>Report details</summary>
         <form id="details-form" novalidate>
-          <label class="field" for="d-title">Report title</label><input type="text" id="d-title" name="title" required>
-          <label class="field" for="d-productName">Name of product or version</label><input type="text" id="d-productName" name="productName" required>
+          <p class="hint">Required fields are marked with an asterisk (*).</p>
+          <label class="field" for="d-title">Report title<span class="req" aria-hidden="true"> *</span></label><input type="text" id="d-title" name="title" required>
+          <label class="field" for="d-productName">Name of product or version<span class="req" aria-hidden="true"> *</span></label><input type="text" id="d-productName" name="productName" required>
           <label class="field" for="d-productDescription">Product description</label><textarea id="d-productDescription" name="productDescription"></textarea>
           <label class="field" for="d-contact">Contact information</label><input type="text" id="d-contact" name="contact">
           <label class="field" for="d-reportDate">Report date</label><p class="hint" id="d-reportDate-hint">Leave empty while the report is a draft.</p><input type="text" id="d-reportDate" name="reportDate" aria-describedby="d-reportDate-hint">
@@ -103,7 +107,7 @@
       <fieldset>
         <legend>Show</legend>
         <div class="choices" id="filter">
-          <label><input type="radio" name="show" value="all" checked> All criteria</label>
+          <label><input type="radio" name="show" value="all" checked> All criteria and clauses</label>
           <label><input type="radio" name="show" value="todo"> Not reviewed yet</label>
           <label><input type="radio" name="show" value="failures"> Failures</label>
           <label><input type="radio" name="show" value="reviewed"> Reviewed</label>
@@ -112,8 +116,8 @@
 
       <div class="table-wrap" role="region" tabindex="0" aria-labelledby="rows-caption">
         <table>
-          <caption id="rows-caption" class="sr-only">Criteria, their conformance levels and remarks</caption>
-          <thead><tr><th scope="col">Criterion</th><th scope="col">Conformance level</th><th scope="col">Remarks and explanations</th><th scope="col">Review</th></tr></thead>
+          <caption id="rows-caption" class="sr-only">WCAG criteria and selected EN 301 549 clauses, their conformance levels and remarks</caption>
+          <thead><tr><th scope="col">Clause or criterion</th><th scope="col">Conformance level</th><th scope="col">Remarks and explanations</th><th scope="col">Review</th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
@@ -122,7 +126,7 @@
   </main>
 </div>
 
-<dialog id="review" aria-labelledby="review-h">
+<dialog id="review" aria-labelledby="review-h" aria-describedby="review-auto">
   <form id="review-form" novalidate>
     <h2 id="review-h"></h2>
     <p id="review-auto"></p>
@@ -131,8 +135,8 @@
       <legend>Conformance level</legend>
       <div id="review-levels"></div>
     </fieldset>
-    <label class="field" for="review-reason">Reason</label>
-    <p class="hint" id="review-reason-hint">What you checked, or why you decided differently. Required unless you keep Malimbe's level. It is printed in the report.</p>
+    <label class="field" for="review-reason">Reason<span class="req" aria-hidden="true" id="review-reason-req" hidden> *</span></label>
+    <p class="hint" id="review-reason-hint">What you checked, or why you decided differently. Required (*) unless you keep Malimbe's level. It is printed in the report.</p>
     <textarea id="review-reason" aria-describedby="review-reason-hint review-error"></textarea>
     <label class="field" for="review-reviewer">Your name or initials</label>
     <input type="text" id="review-reviewer" autocomplete="name">
@@ -173,24 +177,38 @@ async function api(path, body) {
 
 function basisText(r) {
   if (r.basis === 'reviewer') return `Decided by reviewer${r.override?.reviewer ? `: ${r.override.reviewer}` : ''}`;
-  return r.basis === 'standard' ? 'W3C errata' : "Malimbe's automated checks";
+  if (r.basis === 'standard') return 'W3C errata';
+  if (r.basis === 'unassessed') return 'Not evaluated by Malimbe; human assessment required';
+  return "Malimbe's automated checks";
+}
+
+function allRows() {
+  const wcagRows = view.rows.map((row) => ({ ...row, source: 'wcag' }));
+  const enRows = (view.en?.rows || []).map((row) => ({ ...row, source: 'en' }));
+  return [...wcagRows, ...enRows];
+}
+
+function rowLabel(r) {
+  return r.source === 'en'
+    ? `EN 301 549 ${view.en.edition} clause ${r.clause}`
+    : `WCAG ${r.criterion}`;
 }
 
 function shown(r) {
   const f = document.querySelector('input[name="show"]:checked').value;
-  if (f === 'todo') return r.basis === 'automated';
+  if (f === 'todo') return r.basis === 'automated' || r.basis === 'unassessed';
   if (f === 'failures') return r.conformance === 'Does Not Support' || r.conformance === 'Partially Supports';
   if (f === 'reviewed') return r.basis === 'reviewer';
   return true;
 }
 
 function renderRows() {
-  const rows = view.rows.filter(shown);
+  const rows = allRows().filter(shown);
   $('rows').innerHTML = rows.length ? rows.map((r) => `<tr>
-    <th scope="row">${esc(r.criterion)} ${esc(r.name)} <span class="basis">Level ${esc(r.wcagLevel)}</span></th>
+    <th scope="row">${esc(rowLabel(r))} ${esc(r.name)} <span class="basis">${r.source === 'en' ? (r.wcag ? `Maps to WCAG ${esc(r.wcag)}` : 'No matching Malimbe check') : `Level ${esc(r.wcagLevel)}`}</span></th>
     <td class="level">${esc(r.conformance)}<span class="basis">${esc(basisText(r))}</span></td>
     <td>${remark(r.remarks)}</td>
-    <td><button type="button" data-criterion="${esc(r.criterion)}">Review<span class="sr-only"> ${esc(r.criterion)} ${esc(r.name)}</span></button></td>
+    <td><button type="button" data-criterion="${esc(r.criterion)}">Review<span class="sr-only"> ${esc(rowLabel(r))} ${esc(r.name)}</span></button></td>
   </tr>`).join('') : '<tr><td colspan="4">No criteria match this filter.</td></tr>';
 }
 
@@ -198,11 +216,27 @@ function renderReport() {
   const d = view.details;
   $('report').hidden = false;
   $('report-h').textContent = d.title;
-  $('counts').innerHTML = Object.entries(view.summary.byLevel).filter(([, n]) => n).map(([l, n]) => `<li><strong>${n}</strong> ${esc(l)}</li>`).join('');
-  const total = view.rows.length;
-  $('basis-note').textContent = view.summary.automatedOnly
-    ? `${view.summary.automatedOnly} of ${total} levels rest on Malimbe's automated checks alone; ${view.summary.reviewed} decided by a reviewer.`
-    : `Every level has been decided by a reviewer.`;
+  const summaries = [
+    { label: 'WCAG 2.2 A/AA', summary: view.summary },
+    ...(view.en ? [{ label: `EN 301 549 ${view.en.edition}`, summary: view.en.summary }] : []),
+  ];
+  $('counts').innerHTML = summaries.map(({ label, summary }) => {
+    const levels = Object.entries(summary.byLevel).filter(([, n]) => n)
+      .map(([level, count]) => `<li><strong>${count}</strong> ${esc(level)}</li>`).join('');
+    return `<section class="count-group" aria-label="${esc(label)}"><h3>${esc(label)}</h3><ul class="counts" aria-label="${esc(label)} conformance levels">${levels}</ul></section>`;
+  }).join('');
+  const combined = summaries.map(({ summary }) => summary);
+  const automated = combined.reduce((total, summary) => total + summary.automatedOnly, 0);
+  const reviewed = combined.reduce((total, summary) => total + summary.reviewed, 0);
+  const standard = combined.reduce((total, summary) => total + summary.standard, 0);
+  const unassessed = view.en?.summary.unassessed ?? 0;
+  const total = combined.reduce((count, summary) => count + Object.values(summary.byLevel).reduce((sum, n) => sum + n, 0), 0);
+  $('basis-note').textContent = [
+    `${total} rows: ${automated} decided from Malimbe's automated checks`,
+    `${reviewed} decided by a reviewer`,
+    `${standard} decided by W3C errata`,
+    ...(view.en ? [`${unassessed} EN clauses have no matching Malimbe check and need human assessment`] : []),
+  ].join('; ') + '.';
   $('open-html').href = `/api/acr/${encodeURIComponent(d.id)}/report.html`;
   $('download-pdf').href = `/api/acr/${encodeURIComponent(d.id)}/report.pdf`;
   for (const k of ['title', 'productName', 'productDescription', 'contact', 'reportDate', 'manualScreenReader', 'manualOther']) $(`d-${k}`).value = d[k] || '';
@@ -216,10 +250,17 @@ async function loadDrafts() {
   $('drafts').innerHTML = drafts.map((d) => `<li><a href="?id=${encodeURIComponent(d.id)}"${d.id === id ? ' aria-current="page"' : ''}>${esc(d.title)} <span class="basis">${d.pages} pages · updated ${esc(d.updatedAt.slice(0, 10))}</span></a></li>`).join('');
 }
 
+/** A reason is required for any level but Malimbe's own: the asterisk and the field's state follow the choice. */
+function markReason() {
+  const required = document.querySelector('#review-levels input:checked')?.value !== 'automatic';
+  $('review-reason').required = required;
+  $('review-reason-req').hidden = !required;
+}
+
 function openReview(criterion, button) {
-  const r = view.rows.find((x) => x.criterion === criterion);
+  const r = allRows().find((x) => x.criterion === criterion);
   trigger = button;
-  $('review-h').textContent = `Review ${r.criterion} ${r.name}`;
+  $('review-h').textContent = `Review ${rowLabel(r)} ${r.name}`;
   $('review-auto').textContent = `Malimbe's level: ${r.automaticLevel}.` + (r.basis === 'reviewer' ? ` Current level: ${r.conformance}, set by a reviewer.` : '');
   $('review-remarks').innerHTML = remark(r.remarks);
   const current = r.basis === 'reviewer' ? r.conformance : 'automatic';
@@ -227,6 +268,7 @@ function openReview(criterion, button) {
   $('review-levels').innerHTML = options.map(([v, label], i) => `<label><input type="radio" name="level" value="${esc(v)}"${v === current ? ' checked' : ''}> ${esc(label)}</label>`).join('');
   $('review-reason').value = r.override?.reason || '';
   $('review-reviewer').value = r.override?.reviewer || localStorage.getItem('malimbeba-acr-reviewer') || '';
+  markReason();
   $('review-error').textContent = '';
   $('review').dataset.criterion = criterion;
   $('review').showModal();
@@ -237,11 +279,12 @@ $('rows').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-criterion]');
   if (b) openReview(b.dataset.criterion, b);
 });
+$('review-levels').addEventListener('change', markReason);
 $('review-cancel').addEventListener('click', () => $('review').close());
 $('review').addEventListener('close', () => {
   const c = $('review').dataset.criterion;
   const again = c && document.querySelector(`button[data-criterion="${CSS.escape(c)}"]`);
-  (again || trigger)?.focus();
+  (again || (trigger?.isConnected ? trigger : document.querySelector('#filter input:checked')))?.focus();
 });
 $('review-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -253,15 +296,15 @@ $('review-form').addEventListener('submit', async (e) => {
   try {
     view = await api(`/api/acr/${encodeURIComponent(id)}/level`, { criterion: $('review').dataset.criterion, level, reason, reviewer });
     if (reviewer) localStorage.setItem('malimbeba-acr-reviewer', reviewer);
-    const r = view.rows.find((x) => x.criterion === $('review').dataset.criterion);
+    const r = allRows().find((x) => x.criterion === $('review').dataset.criterion);
     renderReport();
     $('review').close();
-    say(`Saved ${r.criterion} ${r.name}: ${r.conformance}, ${basisText(r).toLowerCase()}.`);
+    say(`Saved ${rowLabel(r)} ${r.name}: ${r.conformance}, ${basisText(r).toLowerCase()}.`);
   } catch (err) {
     $('review-error').textContent = err.message;
   }
 });
-$('filter').addEventListener('change', () => { renderRows(); say(`Showing ${$('rows').querySelectorAll('tr button').length} criteria.`); });
+$('filter').addEventListener('change', () => { renderRows(); say(`Showing ${$('rows').querySelectorAll('tr button').length} rows.`); });
 $('details-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const body = Object.fromEntries(new FormData(e.target).entries());

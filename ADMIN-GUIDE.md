@@ -1,6 +1,6 @@
 # Malimbe: IT administrator and security guide
 
-For Malimbe 0.11.6. Checked against the code of 0.11.5 on 31 December 2026; 0.11.6 changes nothing described here.
+For Malimbe 0.12.0. Checked against the code of 0.11.5 on 31 December 2026; what 0.12.0 changes was checked on 1 January 2027.
 
 Malimbe is a rules-based accessibility testing tool for AI coding agents. It runs on the user's
 computer as a local program that the coding agent starts (an MCP server over standard input and output).
@@ -52,6 +52,7 @@ off.
 | `<home>/.malimbeba` (or `MALIMBEBA_CONFIG_DIR`) | First-run date, the activation code and its acceptance date, a renewed code |
 | `<project>/.malimbeba/evidence` (or `MALIMBEBA_EVIDENCE_DIR`) | One JSON file per recorded audit: the address, findings, and short pieces of the page's markup. If this folder can't be written, the files go to `evidence` in the configuration folder |
 | `<project>/.malimbeba/acr` | Accessibility Conformance Report drafts (JSON, HTML, PDF) |
+| `<project>/.malimbeba/vendor-acr` | Comparisons of a vendor's VPAT with Malimbe's findings (JSON, HTML, PDF), with the levels and remarks read from the VPAT. The VPAT file itself is not copied there |
 | `<project>/a11y-manifest.json` (or `A11Y_MANIFEST_PATH`) | The component library record |
 | Playwright's browser folder (or `PLAYWRIGHT_BROWSERS_PATH`) | Chromium, only if installed through Malimbe |
 
@@ -98,7 +99,7 @@ message that says how to free one.
 ## Components
 
 Each release carries a CycloneDX list of every library it ships (`malimbeba-<version>.cdx.json`, attached to the release with
-`THIRD-PARTY-NOTICES`, which also ships in the package). Licences in use in 0.11.6: MIT, ISC, BSD-2-Clause, BSD-3-Clause,
+`THIRD-PARTY-NOTICES`, which also ships in the package). Licences in use in 0.12.0: MIT, ISC, BSD-2-Clause, BSD-3-Clause,
 0BSD, Zlib (with MIT), Apache-2.0 (playwright-core) and MPL-2.0 (axe-core). No GPL or AGPL. `npm audit` on
 1 January 2027: 0 known vulnerabilities.
 

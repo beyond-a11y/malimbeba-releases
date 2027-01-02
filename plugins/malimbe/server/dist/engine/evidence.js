@@ -27,6 +27,7 @@ function findingsFrom(run) {
         title: violation.help,
         detail: violation.nodes.map((node) => node.failureSummary).filter(Boolean).join(" "),
         evidence: violation.nodes.map((node) => node.html),
+        criteria: violation.criteria,
     }));
     const patternFindings = run.patternGaps.map((gap) => ({
         impact: "moderate",
@@ -34,6 +35,7 @@ function findingsFrom(run) {
         title: `${gap.component} pattern contract gap`,
         detail: gap.missing.join(", "),
         evidence: [gap.selector],
+        criteria: [],
     }));
     return [...axeFindings, ...patternFindings];
 }

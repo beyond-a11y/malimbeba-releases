@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 const asArray = (v) => (Array.isArray(v) ? v : []);
 export function auditEvidence(urlJson) {
@@ -53,7 +53,7 @@ function samePage(a, b) {
     };
     return plain(a) === plain(b);
 }
-const TOOL_FILES = {
+export const TOOL_FILES = {
     audit: "a11y_audit_url",
     keyboard: "a11y_audit_keyboard",
     readingOrder: "a11y_audit_reading_order",
@@ -109,4 +109,26 @@ export function loadAcrEvidence(dir, pages) {
             ...(statusMessages ? { statusMessages } : {}),
         };
     });
+}
+/** Write one page's evidence so loadAcrEvidence reads it back. A check that did not run says so, replacing any earlier result. */
+export function saveAcrEvidence(dir, key, page, testedAt) {
+    mkdirSync(dir, { recursive: true });
+    const save = (tool, json) => writeFileSync(resolve(dir, `${key}__${tool}.json`), JSON.stringify(json, null, 2) + "\n", "utf8");
+    const notRun = { error: "did not run" };
+    save(TOOL_FILES.audit, { ...(page.audit ?? { ok: false }), finalUrl: page.url, testedAt });
+    save(TOOL_FILES.keyboard, page.keyboard ?? notRun);
+    save(TOOL_FILES.readingOrder, page.readingOrder ?? notRun);
+    save(TOOL_FILES.statusMessages, page.statusMessages ?? notRun);
+}
+/** When saved results were tested. A file without `testedAt` is never given a date it does not record. */
+export function savedTestDate(dir, keys) {
+    const files = keys.map((key) => resolve(dir, `${key}__${TOOL_FILES.audit}.json`));
+    const dates = files.map((file) => /^\d{4}-\d{2}-\d{2}/.exec(String(readJson(file)?.testedAt))?.[0]);
+    if (dates.every((d) => !!d)) {
+        const sorted = [...dates].sort();
+        const [first, last] = [sorted[0], sorted[sorted.length - 1]];
+        return first === last ? first : `${first} to ${last}`;
+    }
+    const changed = files.map((file) => statSync(file).mtime.toISOString().slice(0, 10)).sort();
+    return `not recorded in the saved results (files last changed ${changed[changed.length - 1]})`;
 }

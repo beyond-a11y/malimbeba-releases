@@ -303,6 +303,10 @@ const EXTRACT = `(() => {
   const CONTROL = 'a,button,[role="button"],[role="link"]';
   const graphics = all.filter(e => e.matches && e.matches('img:not([alt=""]),svg[role="img"],canvas,[role="img"]') &&
     !(e.closest && e.closest(CONTROL)) && isShown(e)).length;
+  const videos = all.filter(e => e.matches && e.matches('video') && isShown(e));
+  const captionedVideoCount = videos.filter(video =>
+    video.querySelector && video.querySelector('track[kind="captions"],track[kind="subtitles"]')).length;
+  const videoControlsCount = videos.filter(video => video.hasAttribute && video.hasAttribute('controls')).length;
   const facts = {
     rendered: true,
     media: all.some(e => e.matches && (e.matches('video,audio') ||
@@ -310,6 +314,9 @@ const EXTRACT = `(() => {
     forms: all.some(e => e.matches && e.matches('input:not([type="hidden"]),select,textarea') && isShown(e)),
     passwordField: all.some(e => e.matches && e.matches('input[type="password"]')),
     graphics,
+    videoCount: videos.length,
+    captionedVideoCount,
+    videoControlsCount,
   };
   if (graphics) addReview('graphics-meaning', '1.4.11', 'Graphics: decide which carry meaning', null,
     graphics + ' image(s) or graphic(s) on this page are not inside a link or button.',

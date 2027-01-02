@@ -31,6 +31,7 @@ import { registerManifestTools } from "./tools/library.js";
 import { registerAuditDemoTool } from "./tools/auditDemo.js";
 import { registerBrowserCheckTool } from "./tools/browserCheck.js";
 import { registerAcrTools } from "./tools/acr.js";
+import { registerVendorAcrTool } from "./tools/vendorAcr.js";
 import { enableSignedInAudits, registerSignInTool } from "./tools/signin.js";
 import { endSignIn } from "./engine/signin.js";
 import { RULES } from "./rules/wcag-rules.js";
@@ -64,6 +65,7 @@ function createServer(entitlement) {
     registerAuditDemoTool(server);
     registerBrowserCheckTool(server);
     registerAcrTools(server);
+    registerVendorAcrTool(server);
     registerSignInTool(server);
     // The Skills are served by the server (resources and prompts), not shipped as loose files, and
     // their bodies are encrypted: only the skillsKey in a verified validation code opens them.
@@ -171,6 +173,8 @@ function lockServer(server, entitlement) {
     }
 }
 async function main() {
+    // stdout carries JSON-RPC; a library that logs there (pdf.js does) would corrupt it.
+    console.log = console.error;
     // Starts at once when the stored code covers this computer; otherwise checks online first.
     const entitlement = await checkEntitlement();
     // stderr notice: the trial's days left, or why nothing will run.

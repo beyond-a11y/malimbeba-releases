@@ -1,4 +1,5 @@
 import { CHECKS_BY_CRITERION, WCAG_COVERAGE } from "../rules/wcagCoverage.js";
+import { EN_DATA } from "../rules/en301549Data.js";
 /**
  * Accessibility Conformance Report (VPAT 2.5, WCAG edition): decide each criterion's
  * conformance level from the evidence the remark is written from, so the level and its
@@ -32,6 +33,9 @@ export const REVIEW_ONLY_RULES = new Set([
     "keyboard-walk-incomplete",
     "keyboard-focus-contained",
 ]);
+export function enAcrRowKey(edition, clause) {
+    return `en:${edition}:${clause}`;
+}
 const PARSING_REMARK = "WCAG 2.0 and 2.1 treat this criterion as always supported for HTML (W3C errata); WCAG 2.2 removed it.";
 const IMPACT_ORDER = ["critical", "serious", "moderate", "minor"];
 const WHEN_WORDS = {
@@ -184,10 +188,21 @@ function automaticRow(c, pages) {
     const checked = c.automated.replace(/ \(run (it|them) separately\)/g, "");
     return { level: "Supports", remarks: [`No failure on the ${n} pages. Checked: ${checked}`, ...extra, manual].join(" ") };
 }
+function parseEnAcrRowKey(key) {
+    const match = /^en:(4\.1\.1|3\.2\.1):(.+)$/.exec(key);
+    if (!match)
+        return undefined;
+    return { edition: match[1], clause: match[2] };
+}
 function validateOverrides(overrides) {
     for (const [criterion, o] of Object.entries(overrides)) {
-        if (criterion !== "4.1.1" && !WCAG_COVERAGE.some((c) => c.criterion === criterion)) {
-            throw new Error(`No WCAG 2.2 A/AA criterion ${criterion} to set a level for.`);
+        const enKey = parseEnAcrRowKey(criterion);
+        const validEnClause = enKey && EN_DATA[enKey.edition].rows.some((r) => r.clause === enKey.clause);
+        if (criterion.startsWith("en:") && !validEnClause) {
+            throw new Error(`No EN 301 549 clause "${criterion}" to set a level for.`);
+        }
+        if (criterion !== "4.1.1" && !WCAG_COVERAGE.some((c) => c.criterion === criterion) && !validEnClause) {
+            throw new Error(`No WCAG 2.2 A/AA criterion "${criterion}" to set a level for.`);
         }
         if (!ACR_LEVELS.includes(o.level))
             throw new Error(`${criterion}: "${o.level}" is not a VPAT conformance level.`);
@@ -202,12 +217,58 @@ function withOverride(base, o, basis) {
     const was = o.level === base.automaticLevel ? "" : ` Malimbe's automatic level was ${base.automaticLevel}.`;
     return { ...base, conformance: o.level, basis: "reviewer", override: o, remarks: `${base.remarks} Reviewer${by}: ${o.reason.trim()}${was}` };
 }
+function withEnOverride(row, override) {
+    const by = override.reviewer ? ` (${override.reviewer}${override.at ? `, ${override.at}` : ""})` : "";
+    const was = override.level === row.automaticLevel ? "" : ` Malimbe's automatic level was ${row.automaticLevel}.`;
+    return {
+        ...row,
+        conformance: override.level,
+        basis: "reviewer",
+        override,
+        remarks: `${row.remarks} Reviewer${by}: ${override.reason.trim()}${was}`,
+    };
+}
+function enRowFromStandard(row, edition, wcagRows, overrides) {
+    const mapped = row.wcag ? wcagRows.find((candidate) => candidate.criterion === row.wcag) : undefined;
+    const key = enAcrRowKey(edition, row.clause);
+    const base = {
+        criterion: key,
+        clause: row.clause,
+        name: row.title,
+        table: row.table,
+        when: row.when,
+        ...(row.wcag ? { wcag: row.wcag } : {}),
+        conformance: mapped?.conformance ?? "Not Evaluated",
+        automaticLevel: mapped?.automaticLevel ?? "Not Evaluated",
+        basis: mapped?.basis ?? "unassessed",
+        remarks: mapped
+            ? `Maps to WCAG ${row.wcag}. ${mapped.remarks}`
+            : `Not evaluated by Malimbe. A human must assess this clause.${row.when ? ` Applicability condition: ${row.when}` : " The source table lists no applicability condition."}`,
+        ...(mapped?.override ? { override: mapped.override } : {}),
+    };
+    const override = overrides[key];
+    return override ? withEnOverride(base, override) : base;
+}
+function summarize(rows, pages) {
+    const byLevel = Object.fromEntries(ACR_LEVELS.map((level) => [level, rows.filter((row) => row.conformance === level).length]));
+    const count = (basis) => rows.filter((row) => row.basis === basis).length;
+    return {
+        byLevel,
+        automatedOnly: count("automated"),
+        reviewed: count("reviewer"),
+        standard: count("standard"),
+        unassessed: count("unassessed"),
+        pages,
+    };
+}
 /** Decide every row of a VPAT 2.5 WCAG 2.2 A/AA report from per-page Malimbe evidence. */
 export function decideAcr(input) {
     const { pages } = input;
     const overrides = input.overrides ?? {};
     if (!pages.length)
         throw new Error("An ACR needs at least one page of evidence.");
+    if (input.enEdition !== undefined && !Object.hasOwn(EN_DATA, input.enEdition))
+        throw new Error(`Unsupported EN 301 549 edition "${input.enEdition}".`);
     validateOverrides(overrides);
     const rows = WCAG_COVERAGE.map((c) => {
         const auto = automaticRow(c, pages);
@@ -216,7 +277,19 @@ export function decideAcr(input) {
     });
     const parsing = { criterion: "4.1.1", name: "Parsing", wcagLevel: "A", automaticLevel: "Supports", remarks: PARSING_REMARK };
     rows.splice(rows.findIndex((r) => r.criterion === "4.1.2"), 0, withOverride(parsing, overrides["4.1.1"], "standard"));
-    const byLevel = Object.fromEntries(ACR_LEVELS.map((l) => [l, rows.filter((r) => r.conformance === l).length]));
-    const count = (b) => rows.filter((r) => r.basis === b).length;
-    return { rows, summary: { byLevel, automatedOnly: count("automated"), reviewed: count("reviewer"), standard: count("standard"), pages: pages.length } };
+    const summary = summarize(rows, pages.length);
+    if (!input.enEdition)
+        return { rows, summary };
+    const edition = input.enEdition;
+    const enRows = EN_DATA[edition].rows.map((r) => enRowFromStandard(r, edition, rows, overrides));
+    return {
+        rows,
+        summary,
+        en: {
+            edition,
+            document: EN_DATA[edition].document,
+            rows: enRows,
+            summary: summarize(enRows, pages.length),
+        },
+    };
 }

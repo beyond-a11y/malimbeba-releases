@@ -3,6 +3,18 @@
 Highlights of each release of Malimbe by Beyond-A11y, and anything you need to do
 when you upgrade. Questions about a change: info@beyond-a11y.com.
 
+## 0.12.0 (2027-01-01)
+
+- **Check a vendor's VPAT.** Load the report as a PDF, Word or web page file, and see how the
+  levels it states compare with what Malimbe finds on the product's own pages. Anything Malimbe
+  can't read for certain is listed for you to compare by hand. It doesn't prove a vendor's claim:
+  a person still needs to check.
+- Conformance reports can include EN 301 549 when you choose it. WCAG alone stays the default.
+- Required fields on Malimbe's own pages are marked with an asterisk.
+- The page for reviewing a conformance report fits a narrow screen when your project's folder path
+  is long.
+- Updated third-party libraries.
+
 ## 0.11.6 (2027-01-01)
 
 - A conformance report now fits a narrow screen when a page address in it is long.

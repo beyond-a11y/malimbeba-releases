@@ -3,10 +3,11 @@ import { serveDemo, loadSourceFiles } from "../engine/demo.js";
 import { runAxeAudit } from "../engine/axe.js";
 import { createAuditEvidence, saveAuditEvidence } from "../engine/evidence.js";
 import { buildReport, reportToMarkdown } from "../engine/report.js";
-import { auditHtml } from "../engine/audit.js";
-import { RENDERED_CHECKS_NOT_RUN } from "../engine/fetch.js";
-import { humanChecksFor } from "../rules/wcagCoverage.js";
-import { humanCheckMarkdown } from "../format.js";
+import { applyStandardsToRun } from "../rules/en301549.js";
+import { parseStandards } from "../rules/standards.js";
+import { runHtmlAudit } from "./audit.js";
+import { standardsArgs } from "./standardsArgs.js";
+import { auditToMarkdown } from "../format.js";
 const InputSchema = z
     .object({
     markup: z.string().min(1).describe("Body HTML that exercises the component(s), e.g. '<my-dialog label=\"Hi\">...</my-dialog>'."),
@@ -17,6 +18,7 @@ const InputSchema = z
     title: z.string().optional(),
     lang: z.string().default("en"),
     source_pattern: z.string().optional().describe("Provenance of the code under test (repo@SHA, pkg@version); recorded against pattern gaps."),
+    ...standardsArgs,
     response_format: z.enum(["markdown", "json"]).default("markdown"),
 })
     .strict();
@@ -31,13 +33,14 @@ Also checks heading hierarchy within the supplied markup (no skipped levels, no 
 
 Provide the component via 'files' (paths under the working directory), 'component_code' (inline), and/or 'modules', plus 'markup' that uses it. Requires a browser (Playwright/Chromium); if none is available it still serves the page and falls back to a static audit of the served HTML, and says so.
 
-Args: markup, files[], component_code, styles, modules[], title, lang, source_pattern, response_format.
+Args: markup, files[], component_code, styles, modules[], title, lang, source_pattern, response_format, and wcag / en_301_549 (the standards to report against, as in a11y_audit_axe).
 
 Returns (json): a full audit report { url, scope:'internal', standard, totals, bySeverity, byCriterion, patternGaps, confidence, review, humanChecks } plus servedFrom and renderMode. review and humanChecks are never counted as passes.`,
         inputSchema: InputSchema.shape,
         annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     }, async (args) => {
         const a = InputSchema.parse(args);
+        const standards = parseStandards({ wcag: a.wcag, en_301_549: a.en_301_549 });
         // Assemble the page spec from whatever the developer supplied.
         const scripts = [];
         const loadErrors = [];
@@ -80,7 +83,7 @@ Returns (json): a full audit report { url, scope:'internal', standard, totals, b
             };
         }
         try {
-            const run = await runAxeAudit(demo.url, {
+            const raw = await runAxeAudit(demo.url, {
                 scope: "internal",
                 // Whole-page structure rules (one h1, one main landmark, all
                 // content in a landmark, ...) don't apply to an isolated component
@@ -92,9 +95,10 @@ Returns (json): a full audit report { url, scope:'internal', standard, totals, b
                 interactive: true,
                 ...(a.source_pattern ? { sourcePattern: a.source_pattern } : {}),
             });
+            const run = applyStandardsToRun(raw, standards);
             // Browser unavailable: still give a real (static) audit of the served page.
             if (run.error) {
-                const staticAudit = { ...auditHtml(spec.markup), review: [RENDERED_CHECKS_NOT_RUN], humanChecks: humanChecksFor(undefined) };
+                const staticAudit = runHtmlAudit(spec.markup, undefined, standards);
                 const payload = {
                     ok: true,
                     servedFrom: demo.url,
@@ -106,8 +110,8 @@ Returns (json): a full audit report { url, scope:'internal', standard, totals, b
                 const md = `# Demo audit (static fallback) — served at ${demo.url}\n\n` +
                     `A browser was not available, so this is a static audit of the supplied markup, not a rendered axe scan.\n` +
                     `_${run.error}_\n\n` +
-                    `Findings: ${staticAudit.summary.total} (static ruleset). For the full WCAG 2.2 A+AA scan, run \`malimbeba-doctor --fix\` to install Chromium, or set A11Y_BROWSER_PATH to an installed Chrome or Edge.\n\n` +
-                    humanCheckMarkdown(staticAudit.review, staticAudit.humanChecks);
+                    `For the full WCAG 2.2 A+AA scan, run \`malimbeba-doctor --fix\` to install Chromium, or set A11Y_BROWSER_PATH to an installed Chrome or Edge.\n\n` +
+                    auditToMarkdown(staticAudit);
                 return {
                     content: [{ type: "text", text: a.response_format === "json" ? JSON.stringify(payload, null, 2) : md }],
                     structuredContent: payload,

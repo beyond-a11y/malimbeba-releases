@@ -4,7 +4,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "malimbeba@0.11.6"
+        "malimbeba@0.12.0"
       ]
     }
   }

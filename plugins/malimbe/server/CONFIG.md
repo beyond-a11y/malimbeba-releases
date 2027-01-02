@@ -88,7 +88,7 @@ it from instead of `cdn.playwright.dev`).
 | Variable | Purpose | Default |
 |---|---|---|
 | `MALIMBEBA_UI_PORT` | Port for the local UI. It listens on `127.0.0.1` only. If the port is in use, it says so and exits. | `4173` |
-| `MALIMBEBA_PROJECT_ROOT` | The project whose `.malimbeba/acr/` drafts the ACR page reads and writes. | The folder `malimbeba-ui` is started in |
+| `MALIMBEBA_PROJECT_ROOT` | The project whose `.malimbeba/acr/` drafts and `.malimbeba/vendor-acr/` comparisons Malimbe's pages read and write. | The folder `malimbeba-ui` is started in |
 
 ## Tests only (source repository)
 
